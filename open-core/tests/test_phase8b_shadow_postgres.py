@@ -613,7 +613,11 @@ class Phase8BShadowPostgresTests(unittest.TestCase):
                 fresh = self.connect("primary")
                 try:
                     with self.assertRaises(
-                        (ShadowBundleValidationError, PermissionError)
+                        (
+                            ShadowBundleValidationError,
+                            ShadowPersistenceConflict,
+                            PermissionError,
+                        )
                     ):
                         PostgresShadowRepository(
                             fresh,

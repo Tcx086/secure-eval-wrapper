@@ -75,7 +75,7 @@ from .shadow_repository import (
 from .shadow_scenarios import SHADOW_FIXTURE_TIME, ShadowScenarioSpec, scenario_by_id
 
 
-RUNTIME_CRASH_POINTS = frozenset({
+RUNTIME_CRASH_POINTS = (
     "market_snapshot_normalized",
     "synthetic_account_validated",
     "risk_evaluated",
@@ -85,7 +85,60 @@ RUNTIME_CRASH_POINTS = frozenset({
     "after_decision_persist_before_summary",
     "before_transaction_commit",
     "after_transaction_commit_before_response",
-})
+)
+
+
+def _freeze_generated_payload(value: object) -> object:
+    """Detach and recursively freeze generated fixture containers."""
+
+    if isinstance(value, Mapping):
+        frozen: dict[str, object] = {}
+        for key, item in value.items():
+            if type(key) is not str or not key:
+                raise TypeError("generated shadow payload keys must be non-empty text")
+            frozen[key] = _freeze_generated_payload(item)
+        return MappingProxyType(frozen)
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze_generated_payload(item) for item in value)
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class GeneratedShadowScenarioSpec:
+    """Expectation-free generated-event input accepted only by the 5m path."""
+
+    scenario_id: str
+    category: str
+    account_payload: Mapping[str, object]
+    market_payload: Mapping[str, object]
+    request_payload: Mapping[str, object]
+
+    def __post_init__(self) -> None:
+        if type(self.scenario_id) is not str or not self.scenario_id:
+            raise ValueError("generated shadow scenario ID must be non-empty")
+        if self.category not in {"account", "market"}:
+            raise ValueError("generated shadow scenario category must be account or market")
+        for name in ("account_payload", "market_payload", "request_payload"):
+            value = getattr(self, name)
+            if not isinstance(value, Mapping):
+                raise TypeError(f"generated shadow {name} must be a mapping")
+            object.__setattr__(
+                self,
+                name,
+                _freeze_generated_payload(value),
+            )
+
+    @property
+    def input_hash(self) -> str:
+        return sha256_payload(
+            {
+                "scenario_id": self.scenario_id,
+                "category": self.category,
+                "account": dict(self.account_payload),
+                "market": dict(self.market_payload),
+                "request": dict(self.request_payload),
+            }
+        )
 
 
 class ShadowAuthorityError(PermissionError):
@@ -834,7 +887,9 @@ def _account_validation_blockers(
         return ("synthetic_permission_not_trade_enabled",)
     balances = payload.get("balances")
     positions = payload.get("positions")
-    if not isinstance(balances, list) or not isinstance(positions, list):
+    if not isinstance(balances, (list, tuple)) or not isinstance(
+        positions, (list, tuple)
+    ):
         return ("malformed_account_snapshot",)
     try:
         balance_values = [
@@ -996,6 +1051,141 @@ class ShadowAssuranceRuntime:
             _public_provenance=None,
         )
 
+    def run_generated_fixture_event(
+        self,
+        scenario: GeneratedShadowScenarioSpec,
+        *,
+        campaign_event_hash: str,
+        timeframe: str,
+        shadow_run_id: UUID,
+        crash_at: str | None = None,
+    ) -> ShadowRunSummary:
+        """Run one sealed generated-corpus event through the fixture authority."""
+
+        if type(self.market_source) is not FixtureShadowMarketSource:
+            raise ShadowAuthorityError(
+                "generated fixture execution requires the exact fixture source"
+            )
+        if type(scenario) is not GeneratedShadowScenarioSpec:
+            raise ShadowAuthorityError(
+                "generated fixture input must use the exact expectation-free type"
+            )
+        if type(shadow_run_id) is not UUID:
+            raise ShadowAuthorityError("generated fixture run ID must be an exact UUID")
+        if (
+            type(campaign_event_hash) is not str
+            or len(campaign_event_hash) != 64
+            or any(
+                character not in "0123456789abcdef"
+                for character in campaign_event_hash
+            )
+        ):
+            raise ShadowAuthorityError(
+                "generated fixture campaign event hash must be lowercase SHA-256"
+            )
+        if timeframe != "5m":
+            raise ShadowAuthorityError(
+                "generated fixture campaign execution requires exact 5m timeframe"
+            )
+        if scenario.request_payload.get("campaign_event_hash") != campaign_event_hash:
+            raise ShadowAuthorityError(
+                "generated fixture scenario is not bound to the campaign event hash"
+            )
+        if scenario.request_payload.get("timeframe") != timeframe:
+            raise ShadowAuthorityError(
+                "generated fixture scenario is not bound to the campaign timeframe"
+            )
+        forbidden_oracle_tokens = frozenset(
+            {
+                "regime",
+                "regimelabel",
+                "segmentlabel",
+                "expectedresult",
+                "expectedblockers",
+                "expectedaccountblockers",
+                "expectedshadowintentcount",
+            }
+        )
+        forbidden_authority_tokens = frozenset(
+            {
+                "transport",
+                "httpclient",
+                "authenticatedvenue",
+                "productionbroker",
+                "credentialresolver",
+                "operatordatabaseconnector",
+                "authenticatedproofrunner",
+                "operatorbootstrapexecutor",
+                "authenticatedendpointtransport",
+                "arbitraryendpointtransport",
+                "operatordatabaseconnection",
+                "fixtransport",
+                "productionfixtransport",
+                "leverage",
+                "derivatives",
+                "productionfix",
+                "submitorder",
+                "cancelorder",
+                "withdraw",
+                "transfer",
+                "borrow",
+                "setleverage",
+                "send",
+                "requestendpoint",
+                "resolvecredentials",
+                "connectoperatordatabase",
+            }
+        )
+
+        def key_token(value: object) -> str:
+            return "".join(
+                character
+                for character in str(value).casefold()
+                if character.isalnum()
+            )
+
+        def contains_forbidden(value: object) -> bool:
+            if callable(value):
+                return True
+            if isinstance(value, Mapping):
+                return any(
+                    (
+                        (token := key_token(key)) in forbidden_oracle_tokens
+                        or token.startswith("expected")
+                        or token in forbidden_authority_tokens
+                        or contains_forbidden(item)
+                    )
+                    for key, item in value.items()
+                )
+            if isinstance(value, (list, tuple)):
+                return any(contains_forbidden(item) for item in value)
+            return type(value) not in {
+                str,
+                int,
+                bool,
+                Decimal,
+                datetime,
+                type(None),
+            }
+
+        for payload in (
+            scenario.account_payload,
+            scenario.market_payload,
+            scenario.request_payload,
+        ):
+            if contains_forbidden(payload):
+                raise ShadowAuthorityError(
+                    "generated fixture scenario contains forbidden metadata or authority"
+                )
+        return self._run_validated_input(
+            scenario,
+            shadow_run_id=shadow_run_id,
+            crash_at=crash_at,
+            _source_mode="fixture",
+            _public_provenance=None,
+            _timeframe=timeframe,
+        )
+
     def _run_fixture_scenario_for_test(
         self,
         scenario: ShadowScenarioSpec,
@@ -1094,7 +1284,7 @@ class ShadowAssuranceRuntime:
 
     def _run_validated_input(
         self,
-        scenario: ShadowScenarioSpec,
+        scenario: ShadowScenarioSpec | GeneratedShadowScenarioSpec,
         *,
         shadow_run_id: UUID | None = None,
         parent_input_hash: str | None = None,
@@ -1103,9 +1293,32 @@ class ShadowAssuranceRuntime:
         _public_provenance: _PublicSourceProvenance | None,
         _authoritative_safety_facts: ShadowSafetyFacts | None = None,
         _authoritative_data_provenance: ShadowDataProvenance | None = None,
+        _timeframe: str = "1m",
     ) -> ShadowRunSummary:
-        if type(scenario) is not ShadowScenarioSpec:
-            raise ShadowAuthorityError("shadow input must use the exact scenario type")
+        if _timeframe not in {"1m", "5m"}:
+            raise ShadowAuthorityError("shadow timeframe must be exact 1m or 5m")
+        expected_type = (
+            ShadowScenarioSpec
+            if _timeframe == "1m"
+            else GeneratedShadowScenarioSpec
+        )
+        if type(scenario) is not expected_type:
+            raise ShadowAuthorityError(
+                "shadow input type does not match its authorized timeframe"
+            )
+        if _timeframe == "5m":
+            event_hash = scenario.request_payload.get("campaign_event_hash")
+            if (
+                scenario.request_payload.get("timeframe") != "5m"
+                or type(event_hash) is not str
+                or len(event_hash) != 64
+                or any(
+                    character not in "0123456789abcdef" for character in event_hash
+                )
+            ):
+                raise ShadowAuthorityError(
+                    "campaign execution requires a 5m request bound to an event hash"
+                )
         classification = scenario.market_payload.get("classification")
         reads = scenario.market_payload.get("network_read_count")
         if _source_mode == "fixture":
@@ -1283,7 +1496,7 @@ class ShadowAssuranceRuntime:
             market.instrument,
             market.instrument,
             InstrumentType.SPOT,
-            "1m",
+            _timeframe,
             market.settlement_asset,
         )
         direction = SignalDirection(str(scenario.request_payload["direction"]).lower())
@@ -1301,7 +1514,7 @@ class ShadowAssuranceRuntime:
             None,
             None,
             Decimal("1"),
-            "1m",
+            _timeframe,
             (uuid5(NAMESPACE_URL, f"phase8b-shadow-alpha-value:{scenario.input_hash}"),),
             configuration.configuration_hash,
             market.snapshot_hash,
@@ -1588,6 +1801,7 @@ class ShadowAssuranceRuntime:
 
 __all__ = [
     "FixtureShadowMarketSource",
+    "GeneratedShadowScenarioSpec",
     "OkxPublicShadowMarketSource",
     "RUNTIME_CRASH_POINTS",
     "ShadowAssuranceRuntime",
