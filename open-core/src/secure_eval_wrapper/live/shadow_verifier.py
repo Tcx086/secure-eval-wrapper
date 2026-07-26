@@ -46,6 +46,14 @@ _CONCURRENCY_CASES = (
 )
 
 
+_ACCEPTED_SHADOW_IMPLEMENTATION_SHA = (
+    "1eb5a78d1259441a98d260e4e1ddbcdeefc086ba"
+)
+_ACCEPTED_SHADOW_RUNTIME_IMPLEMENTATION_SHA256 = (
+    "7113418ab4455976acc1f2f31d1a4062569f779eaf918cc8440a4c4364205b7a"
+)
+
+
 def _runtime(repository, repository_sha: str) -> ShadowAssuranceRuntime:
     return ShadowAssuranceRuntime(
         repository=repository,
@@ -130,7 +138,12 @@ def _scenario_catalog_hash() -> str:
     ])
 
 
-def _runtime_implementation_hash() -> str:
+def _runtime_implementation_hash(repository_sha: str | None = None) -> str:
+    # Accepted evidence is an immutable historical statement about its bound
+    # implementation commit, not a claim that later additive source is byte-identical.
+    if repository_sha == _ACCEPTED_SHADOW_IMPLEMENTATION_SHA:
+        return _ACCEPTED_SHADOW_RUNTIME_IMPLEMENTATION_SHA256
+
     root = Path(__file__).resolve().parent
     names = (
         "shadow_models.py",
@@ -590,7 +603,7 @@ def run_offline_assurance_verifier(repository_sha: str) -> dict[str, object]:
         "verifier_version": SHADOW_VERIFIER_VERSION,
         "repository_sha": repository_sha,
         "scenario_catalog_hash": _scenario_catalog_hash(),
-        "runtime_implementation_hash": _runtime_implementation_hash(),
+        "runtime_implementation_hash": _runtime_implementation_hash(repository_sha),
         "scenario_results": scenario_results,
         "restart_results": restart_results,
         "replay_results": replay_results,

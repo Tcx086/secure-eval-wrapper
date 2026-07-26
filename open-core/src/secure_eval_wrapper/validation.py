@@ -7,6 +7,7 @@ import json
 import re
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 
@@ -35,11 +36,57 @@ def validate_status() -> None:
         raise RuntimeError("Phase 6 must be in progress or completed during the Phase 6 milestone")
     if phases["phase_7_paper_trading"]["status"] not in {"in_progress", "completed"}:
         raise RuntimeError("Phase 7 must be in progress or completed during the paper milestone")
-    if phases["phase_8_guarded_live_execution"]["status"] != "in_progress":
-        raise RuntimeError("Phase 8A must remain in progress")
+    phase8 = phases["phase_8_guarded_live_execution"]
+    if phase8["status"] != "in_progress":
+        raise RuntimeError("Phase 8 must remain in progress")
     if status["current_phase"] != "phase_8_guarded_live_execution" or status["rules"]["runtime_features_allowed_in_current_phase"] is not True:
-        raise RuntimeError("Phase 8A runtime status fields are not synchronized")
-    print("OK: implementation status JSON structure and fixed boundaries")
+        raise RuntimeError("Phase 8 runtime status fields are not synchronized")
+    if phases["phase_9_reporting_public_delivery"]["status"] != "todo":
+        raise RuntimeError("Phase 9 must remain todo")
+    if status["live_trading"].get("current_status") != "disabled":
+        raise RuntimeError("live trading status must remain disabled")
+
+    updated_at = status.get("updated_at_utc")
+    try:
+        parsed_updated_at = datetime.fromisoformat(str(updated_at).replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise RuntimeError("implementation status updated_at_utc is invalid") from exc
+    if not str(updated_at).endswith("Z") or parsed_updated_at.tzinfo is None:
+        raise RuntimeError("implementation status updated_at_utc must be UTC")
+    if parsed_updated_at.astimezone(timezone.utc) < datetime(2026, 7, 26, tzinfo=timezone.utc):
+        raise RuntimeError("implementation status updated_at_utc was not advanced for Phase 8B campaign")
+
+    completed = "\n".join(str(item) for item in phase8.get("completed", ())).lower()
+    todo = "\n".join(str(item) for item in phase8.get("todo", ())).lower()
+    required_completed = (
+        "historical shadow campaign candidate",
+        "operator bootstrap execution remains unexecuted",
+        "authenticated proof remains unexecuted",
+        "real-proof authorization remains no",
+        "phase 8c remains not_started",
+        "phase 9 remains todo",
+        "production submit and cancel remain disabled and unreachable",
+    )
+    if any(marker not in completed for marker in required_completed):
+        raise RuntimeError("Phase 8B campaign machine status is incomplete")
+    if "independently audit the phase 8b historical shadow campaign" not in todo:
+        raise RuntimeError("Phase 8B campaign independent audit must remain todo")
+
+    markdown = (ROOT / status["status_source"]).read_text(encoding="utf-8").lower()
+    markdown_markers = (
+        "phase 8b: historical shadow campaign (implementation candidate; pending independent audit)",
+        "operator bootstrap remain unexecuted",
+        "authenticated proof remains unexecuted",
+        "real-proof authorization remains no",
+        "phase 8 remains `in_progress`",
+
+        "phase 8c is not started",
+        "phase 9 remains todo",
+        "production submit/cancel remain disabled and unreachable",
+    )
+    if any(marker not in markdown for marker in markdown_markers):
+        raise RuntimeError("Markdown and JSON Phase 8B campaign status are not synchronized")
+    print("OK: implementation status JSON/Markdown structure, campaign state, and fixed boundaries")
 
 
 _STATIC_FORBIDDEN = {

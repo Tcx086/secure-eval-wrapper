@@ -6,7 +6,7 @@ A public, auditable, and reproducible framework for building crypto trading syst
 
 The project is developed in explicit, auditable phases. Architecture, PostgreSQL foundations, public market data, public alpha, and standardized signals are complete. Deterministic simulated execution and event-driven backtesting are complete after local PostgreSQL 16 and independent GitHub Actions validation.
 
-> **Current status:** Phases 0-7 are completed checkpoints. Phase 8A and the Phase 8B authenticated read-only proof implementation are independently audited and accepted. A public-data/synthetic-account Phase 8B shadow-assurance implementation candidate is pending independent audit; the optional real local authenticated proof has not been executed. Production submit/cancel and external production FIX remain disabled and unreachable.
+> **Current status:** Phases 0-7 are completed checkpoints. Phase 8A, the Phase 8B authenticated read-only proof implementation, the dedicated operator bootstrap implementation, and the public-data/synthetic-account shadow-assurance baseline are independently audited and accepted. The Phase 8B historical shadow campaign is an implementation candidate pending independent audit. Operator bootstrap execution and the optional real authenticated proof remain unexecuted, real-proof authorization is `NO`, and production submit/cancel and external production FIX remain disabled and unreachable. Phase 8 remains `in_progress`, Phase 8C remains `not_started`, and Phase 9 remains `todo`.
 
 ## Why this project exists
 
@@ -73,8 +73,8 @@ Signals are not fills. Phase 5 backtests create order intents, pass them through
 | 5 | Simulated Execution and Event-Driven Backtesting | Completed; PostgreSQL and CI validated |
 | 6 | Monitoring and strictly simulated FIX 4.4-compatible profile | Completed; first-independent-audit repairs accepted |
 | 7 | Paper Trading | Completed through fifth independent audit |
-| 8 | Guarded Live Execution | Phase 8A/proof accepted; shadow-assurance candidate pending audit; real proof unexecuted; production writes disabled |
-| 9 | Reporting and Public Delivery | Future |
+| 8 | Guarded Live Execution | In progress; Phase 8A/proof/bootstrap/shadow-assurance implementations accepted; historical campaign candidate pending audit; bootstrap and real proof unexecuted; production writes disabled; Phase 8C not started |
+| 9 | Reporting and Public Delivery | Todo; not started |
 
 The authoritative progress records are:
 
@@ -83,6 +83,7 @@ The authoritative progress records are:
 - [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md)
 - [Guarded live execution](docs/GUARDED_LIVE_EXECUTION.md)
 - [Phase 8B shadow assurance](docs/PHASE8B_SHADOW_ASSURANCE.md)
+- [Phase 8B historical shadow campaign](docs/PHASE8B_HISTORICAL_SHADOW_CAMPAIGN.md)
 - [`.project/implementation_status.json`](.project/implementation_status.json)
 
 Completed and planned work must remain synchronized between these two files.
@@ -340,7 +341,7 @@ The intended principle is simple: **make the infrastructure inspectable without 
 
 Phases 3 and 4 are complete and auditable: public alphas produce continuous point-in-time `AlphaValue` records, and standardized signals apply deterministic ranking, thresholding, combination, conflict, and confidence rules with PostgreSQL lineage.
 
-Phase 5 simulated execution and backtesting is complete through its fourth independent audit. Phase 6 monitoring and the strictly simulated FIX API are complete. Phase 7 safe paper trading is complete through its fifth independent audit. Phase 8A is an accepted PostgreSQL-authoritative guarded-live dry-run/read-only foundation. The Phase 8B explicit authenticated read-only proof implementation is independently audited and accepted, while its optional real local authenticated proof has not yet been executed; production order and cancellation transport remains unconditionally disabled.
+Phase 5 simulated execution and backtesting is complete through its fourth independent audit. Phase 6 monitoring and the strictly simulated FIX API are complete. Phase 7 safe paper trading is complete through its fifth independent audit. Phase 8A is an accepted PostgreSQL-authoritative guarded-live dry-run/read-only foundation. The Phase 8B authenticated read-only proof, operator bootstrap, and public-data shadow-assurance implementations are accepted baselines. The historical shadow campaign is a separate implementation candidate pending independent audit; neither operator bootstrap execution nor the optional real authenticated proof has occurred, real-proof authorization remains `NO`, and production order/cancellation transport remains unconditionally disabled.
 
 ## Disclaimer
 
@@ -359,3 +360,5 @@ The public framework includes deterministic point-in-time monitoring and a stric
 `secure-eval-live-dry-run`, `secure-eval-live-status`, `secure-eval-live-reconcile`, and `secure-eval-live-kill` remain safe, write-free commands. `secure-eval-live-preflight` is socket-free without its explicit Phase 8B network flag; with every reviewed configuration, identity, fingerprint, credential-source, PostgreSQL, and CI gate satisfied, it can issue only the exact six catalogued OKX GETs and persist a public-safe proof. No Phase 8 command calls production submit or cancel. See [Guarded Live Execution](docs/GUARDED_LIVE_EXECUTION.md).
 
 `secure-eval-live-shadow` is a separate, permanently hypothetical assurance path. Its default fixture mode evaluates deterministic synthetic accounts and replayable public-market fixtures through the shared guarded-live preflight, approval, manifest, risk, reservation, and PostgreSQL audit contracts. Public-network mode is explicit, bounded, unauthenticated, and limited to exactly two OKX BTC-USDT Spot public GETs. The production source always constructs its own sealed `UrlLibHttpTransport`; offline fake transports remain confined to a `fixture_protocol_test` request-contract harness and cannot create public-network authority. Source-instance-bound provenance is persisted inside the decision/summary hash chain. One canonical validator rechecks every existing, replayed, loaded, or inspected bundle and fails closed on committed-row tampering without repair. Verifier v4 executes the seven distinct concurrency semantics rather than repeating one idempotency pattern. Persistent runs accept only literal loopback and disposable `secure_eval_phase8b_shadow_<suffix>` PostgreSQL 16 targets, with libpq-managed authentication and no password CLI argument. The checked public artifact reports both PostgreSQL verification and public smoke as not executed and remains pending independent audit. The shadow dependency graph has no production broker, submit, cancel, credentials, authenticated endpoints, or operator-database authority. See [Phase 8B Shadow Assurance](docs/PHASE8B_SHADOW_ASSURANCE.md).
+
+`secure-eval-live-shadow-campaign` extends that accepted shadow-assurance baseline with a deterministic, streaming 90-day-equivalent historical campaign over 25,920 generated five-minute BTC-USDT Spot events, twelve fixed regimes, and a deterministic synthetic-account timeline. `plan` is socket-free and database-free; `run`, `resume`, `inspect`, and `verify` accept only literal loopback PostgreSQL 16 targets named `secure_eval_phase8b_shadow_campaign_<safe_suffix>`, delegate authentication to libpq, and expose no password argument. Completion is reconstructed from canonical validated per-event shadow bundles in `audit.run_manifests`; no migration `0027` or campaign-complete authority row is introduced. The candidate enforces point-in-time decision inputs, deterministic IDs and hash chains, exact replay, earliest-gap resume, mutation lineage, and bounded public-safe output. It is pending independent audit and does not authorize authenticated proof or production writes. See [Phase 8B Historical Shadow Campaign](docs/PHASE8B_HISTORICAL_SHADOW_CAMPAIGN.md).
