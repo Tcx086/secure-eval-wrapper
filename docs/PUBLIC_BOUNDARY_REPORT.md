@@ -1,5 +1,14 @@
 # Public boundary review
 
+**Acceptance correction:** current-tree cleanup is not history removal. The
+fresh PR-wide audit found personal directory/host metadata in the published
+base and early intermediate trees, including later-deleted files. Release
+acceptance remains **BLOCKED** pending A-01 in [ACCEPTANCE.md](ACCEPTANCE.md).
+Exact values and locations remain in the local audit only. No discovered
+credential value is claimed; the key-header match was a synthetic redaction
+fixture. Mechanical clearance of the final tree must not be described as
+clearance of every published commit.
+
 The scan enumerates tracked and nonignored release candidates, including source,
 configuration, documentation, fixtures, notebooks and generated artifacts. It
 rejects common credential patterns, private key markers, personal paths, private

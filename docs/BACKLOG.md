@@ -3,6 +3,22 @@
 Each item needs a separate design review and synthetic regression suite before
 any production claim. No live order permissions are added by this backlog.
 
+## Current release blocker
+
+A-01 / P0: resolve historical public path/host metadata exposure under an
+owner-approved disposition; verify affected history/hosted references, then
+repeat acceptance. Exact locations remain local. A-02 / P0 archive parent
+durability was fixed with a failing-then-passing POSIX regression. See
+[acceptance](ACCEPTANCE.md). No excluded-file P0/P1 migration is required.
+
+## Next milestone
+
+The P1 execution rows below are priorities for the next milestone, not blockers
+for this explicitly bounded proxy release. The
+[Strict Execution Engine V1 design](STRICT_EXECUTION_V1.md) is authoritative for
+interfaces, shared liquidity budgets across strategies/orders, compatibility and
+acceptance criteria. Do not build another collector, book or portfolio ledger.
+
 | Priority / problem and motivation | Dependencies / proposed interface | Acceptance and verification | Known risks |
 |---|---|---|---|
 | P1 strict candle execution; caller reference prices are not executable evidence | Immutable bars and decision clocks; `CandleExecutionPolicy.resolve(order, bar)` returning fill/reject/ambiguous | Reject pre-arrival fills; enumerate both intrabar paths; golden tests for gaps and simultaneous stop/target | OHLC cannot identify the actual path |
@@ -22,3 +38,23 @@ any production claim. No live order permissions are added by this backlog.
 Generic utilities still deferred in the parity inventory require dependency and
 semantic review before promotion. Existing public factor/statistical modules
 should be reused before adding a second research engine.
+
+## Deferred-item follow-up (42 P2 items)
+
+Each opaque ID is enumerated in [the triage ledger](../.project/deferred-triage.json).
+Private names, parameter grids, study selection rules and run logs are excluded.
+
+| Backlog ID | Bounded work / acceptance |
+|---|---|
+| D-CI | Optional timing/impact diagnostics; prove selected union equals required suite and retain full fallback |
+| D-DOCS | Anchor/semantic link checks with synthetic broken-link fixtures; no private legacy baselines |
+| D-UI | Browser smoke for historical day switching, failed/stale/missing states and keyboard use |
+| D-DETAIL | Generic explicit service config/preflight and process ownership; concurrent writer rejection plus crash/recovery tests before deployment claims |
+| D-CACHE | Derived content-keyed cache; corrupt/missing receipt is a miss, immutable facts stay authoritative |
+| D-FEATURES | Reuse public factors, then add only missing generic contracts; future perturbation, units and gap tests; no private registrations copied |
+| D-STATS | Optional event-grid/statistics adapters over existing replay/split/bootstrap primitives; analytical synthetic invariants |
+| D-CONTEXT | Explicit historical-context provenance; lag assumptions never grant observed-live/certified authority |
+| D-REPORTS | Generic plots/reports over public artifact schemas; preserve missingness and execution labels |
+
+The other 47 entries are 9 REDUNDANT, 28 PRIVATE_ONLY and 10 NOT_PLANNED;
+their reasons are final dispositions for this release, not an extraction queue.

@@ -57,6 +57,14 @@ public modules, while registered studies remain excluded.
 
 ## Remaining scope
 
+Acceptance has re-triaged all 89 original DEFERRED entries using the complete
+local private path mapping: P0 0, P1 0, P2 42, REDUNDANT 9, PRIVATE_ONLY 28,
+NOT_PLANNED 10. Per-ID reasons and bounded backlog references are in
+[deferred-triage.json](../.project/deferred-triage.json). Original category counts
+above describe the import audit; new `acceptance_category` fields resolve their
+release disposition. Historical exposure of already-public metadata remains a
+separate blocker in [ACCEPTANCE.md](ACCEPTANCE.md).
+
 Full extraction of all generic research/scan/statistical helpers is not complete.
 The complete inventory names those decisions without silently presenting them
 as parity. Linux external host adapters, sustained qualification and realistic

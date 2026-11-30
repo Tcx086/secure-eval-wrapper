@@ -1,10 +1,10 @@
 {
   "schema_version": "open-edition-1",
   "project": "Microstructure Research Platform \u2014 Open Edition",
-  "status": "parity_hardening_in_review",
+  "status": "acceptance_blocked",
   "todo": [
-    "Deferred generic utility extraction per parity inventory",
-    "Realistic execution and prospective validation per backlog"
+    "Owner-approved disposition and verification of historical metadata exposure (A-01)",
+    "Optional P2 work per deferred triage; strict execution V1 per design"
   ],
   "live_trading": false,
   "current_revision": {
@@ -14,16 +14,23 @@
     "capabilities": "docs/CAPABILITY_MATRIX.md",
     "production_qualified": false,
     "generic_extraction_complete": false,
-    "local_verification": "PASS: full Python before CI portability follow-up 1772 passed/4 skipped/10 subtests; affected follow-up 99 passed/2 skipped; see docs/VERIFICATION.md",
+    "local_verification": "Final frozen-HEAD regression evidence is recorded in the PR verification section; historical results remain in docs/VERIFICATION.md",
     "public_network_tested": true,
     "hosted_ci": {
       "status": "PASS",
       "implementation_commit": "e0d1cec7bd7e1f127eab2e83fd7fd0d3ce8379a9",
-      "run": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46467070770"
+      "run": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46467070770",
+      "scope": "Historical pre-acceptance run; final exact-HEAD CI recorded in PR #13"
     },
     "published": true,
     "public_network_scope": "Bounded read-only matching-trade/BBO connectivity and normalization; not durable capture or qualification",
-    "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/13"
+    "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/13",
+    "acceptance": "docs/ACCEPTANCE.md",
+    "strict_execution_design": "docs/STRICT_EXECUTION_V1.md",
+    "deferred_triage": ".project/deferred-triage.json",
+    "blocking_issues": [
+      "A-01"
+    ]
   },
   "previous_release": {
     "completed": [

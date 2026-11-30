@@ -2,6 +2,10 @@
 
 Labels describe software scope. They do not confer production qualification.
 
+Release acceptance is **BLOCKED** by historical metadata exposure; see
+[acceptance](ACCEPTANCE.md). A capability implemented in the current tree does
+not clear that historical boundary issue.
+
 | Capability | Status | Boundary / evidence |
 |---|---|---|
 | Typed ingestion, verified snapshots, duplicate/conflict checks | IMPLEMENTED | Python regression; immutable facts remain authoritative |
@@ -26,3 +30,12 @@ Labels describe software scope. They do not confer production qualification.
 | External personal acquisition integration | UNSUPPORTED | Private deployment removed; optional adapter fails closed |
 | 24-hour / 7-day production operation | NOT_QUALIFIED | No new production evidence; synthetic tests are insufficient |
 | Live order submission | UNSUPPORTED | Deliberately outside this edition |
+
+Strict Execution Engine V1 is [DESIGN_ONLY](STRICT_EXECUTION_V1.md): shared
+liquidity conservation, causal order lifecycle and complete reconciliation are
+acceptance requirements for the next milestone, not current capabilities.
+All 89 original deferred items now have explicit
+[acceptance dispositions](../.project/deferred-triage.json); no file-level parity
+claim is made. Matching-detail directory creation/publication now syncs parent
+entries before retiring its staging source; actual power-loss qualification and
+internal writer exclusion remain unestablished.

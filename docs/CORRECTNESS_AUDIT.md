@@ -43,3 +43,14 @@ partial market fills, queues, impact, strict candle paths, funding and borrowing
 are unsupported in the baseline. Missing marks and open terminal positions must
 not be interpreted as liquidatable equity. Matching detail uses one writer per
 root; multiwriter ownership and Windows durable publication remain backlog items.
+
+## Final acceptance durability regression
+
+A-02: creation of an archive date directory did not persist its parent entry
+before the sealed staging source was removed. A new POSIX fault-injection test
+expects a parent-fsync error and retention of that source. It failed against the
+previous code (`Missing expected rejection`), then passed after directory-chain
+synchronization was added to creation/publication. Linux detail suite: 7 passed,
+1 platform skip; Windows: 6 passed, 2 platform skips. No assertion was removed.
+See [acceptance](ACCEPTANCE.md) for the separate unresolved historical boundary
+finding and [verification](VERIFICATION.md) for exact-HEAD evidence policy.

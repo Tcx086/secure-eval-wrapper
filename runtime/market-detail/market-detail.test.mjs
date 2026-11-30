@@ -50,6 +50,22 @@ test('durable counts follow fsync, gzip receipt matches bytes, and restart seals
 test('Windows refuses capture before weakening directory durability',{skip:process.platform!=='win32'},()=>{
   assert.throws(()=>new DetailStore(path.join(os.tmpdir(),'unsupported-detail')),/DURABLE_DIRECTORY_SYNC_UNSUPPORTED/);
 });
+
+test('archive parent durability failure retains the sealed source',{skip:process.platform==='win32'?'POSIX directory fsync required':false},async(t)=>{
+  const root=fs.mkdtempSync(path.join(os.tmpdir(),'detail-parent-'));
+  try{
+    const s=new DetailStore(root,{minimum_free_bytes:1});
+    s.append('DATA',{records:[{price:'1.2'}]},'okx-BTC');
+    const parent=fs.statSync(path.join(root,'archive')),sync=fs.fsyncSync;
+    t.mock.method(fs,'fsyncSync',fd=>{
+      const stat=fs.fstatSync(fd);
+      if(stat.dev===parent.dev&&stat.ino===parent.ino)throw Error('ARCHIVE_PARENT_SYNC_FAILED');
+      return sync(fd);
+    });
+    await assert.rejects(s.close(),/ARCHIVE_PARENT_SYNC_FAILED/);
+    assert.equal(fs.readdirSync(path.join(root,'staging')).filter(n=>n.endsWith('.jsonl')).length,1);
+  }finally{t.mock.restoreAll();fs.rmSync(root,{recursive:true,force:true});}
+});
 test('reconnect invalidates BBO observations and requires a fresh full ACK; heartbeat uses public/test',()=>{
   const events=[],sent=[];const socket={readyState:1,send:x=>sent.push(JSON.parse(x)),close(){}};
   const owner={socketFactory:()=>socket,random:()=>0,store:{append:(...x)=>events.push(x)},metadata:new Map([[instrument.instrument_name,optionMetadata(instrument)]]),lastReceived:{},fail:e=>{throw e;}};

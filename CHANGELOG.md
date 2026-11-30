@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Persist matching-detail directory parents before archive retirement; retain staging on sync failure.
+- Complete deferred-item acceptance triage and strict execution V1 design; historical metadata exposure blocks release closure.
+
 - Extract verified strict and exploratory Trade/L2 reading into `backtest.data_access`.
 - Port OKX TLS endpoint, continuous-renewal identity/status and dashboard history fixes.
 - Add distinct matching-trade/option-BBO collection, readers and dashboard projections.

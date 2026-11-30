@@ -2,6 +2,13 @@
 
 ## Current parity revision
 
+Final acceptance is **BLOCKED** by historical public metadata exposure. The
+archive parent-directory durability defect found during acceptance is fixed
+and regression-tested. All 89 deferred items are dispositioned; strict
+execution V1 is design-only. See [acceptance](ACCEPTANCE.md) and
+[design](STRICT_EXECUTION_V1.md). Final exact-HEAD regression evidence is
+recorded in PR #13 after source freeze; earlier counts below are historical.
+
 Strict/exploratory data access, matching trades and option BBO, acquisition
 renewal fixes, explicit dashboard health and the offline strategy workflow are
 implemented within the [documented limits](CAPABILITY_MATRIX.md).

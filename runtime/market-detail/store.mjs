@@ -5,6 +5,15 @@ import { createGzip } from 'node:zlib';
 import { pipeline } from 'node:stream/promises';
 
 export function syncDirectory(dir) { const fd=fs.openSync(dir,'r'); try {fs.fsyncSync(fd);} finally {fs.closeSync(fd);} }
+function durableDirectory(dir) {
+  dir=path.resolve(dir);
+  const first=fs.mkdirSync(dir,{recursive:true,mode:0o750});
+  // Persist every newly created directory entry before publishing or deleting data.
+  const parent=path.dirname(first?path.resolve(first):dir);
+  for(let current=dir;;current=path.dirname(current)){
+    syncDirectory(current);if(current===parent)break;
+  }
+}
 export function atomicJSON(file, value) {
   const temp=file+'.'+randomUUID()+'.tmp', fd=fs.openSync(temp,'wx',0o640);
   try {fs.writeFileSync(fd,JSON.stringify(value)+'\n');fs.fsyncSync(fd);} finally {fs.closeSync(fd);}
@@ -22,7 +31,7 @@ export class DetailStore {
     if(process.platform==='win32')throw Error('DURABLE_DIRECTORY_SYNC_UNSUPPORTED_ON_WINDOWS');
     this.root=root;this.minimumFree=minimum_free_bytes;this.segmentBytes=segment_bytes;this.segmentMs=segment_ms;this.storageUUID=storage_uuid;this.maximumBytes=maximum_bytes;
     this.session=randomUUID();this.ordinal=0;this.fd=null;this.pending=new Set();this.failure=null;this.received={};this.durable={};this.durableTimes={};this.archivedRows=0;
-    for(const d of ['staging','archive','sessions'])fs.mkdirSync(path.join(root,d),{recursive:true,mode:0o750});
+    for(const d of ['staging','archive','sessions'])durableDirectory(path.join(root,d));
     const size=dir=>fs.readdirSync(dir,{withFileTypes:true}).reduce((n,d)=>n+(d.isDirectory()?size(path.join(dir,d.name)):fs.statSync(path.join(dir,d.name)).size),0);
     this.usedBytes=size(root);this.check();
   }
@@ -53,7 +62,7 @@ export class DetailStore {
     const task=this.archive(source,meta).catch(e=>{this.failure=e;}).finally(()=>this.pending.delete(task));this.pending.add(task);
   }
   async archive(source,meta){
-    const dir=path.join(this.root,'archive',new Date(Number(path.basename(source).split('-')[0])).toISOString().slice(0,10));fs.mkdirSync(dir,{recursive:true,mode:0o750});
+    const dir=path.join(this.root,'archive',new Date(Number(path.basename(source).split('-')[0])).toISOString().slice(0,10));durableDirectory(dir);
     const final=path.join(dir,path.basename(source)+'.gz'), temp=final+'.'+randomUUID()+'.tmp';
     const raw_sha256=await digest(source);
     if(fs.existsSync(final+'.manifest.json')){

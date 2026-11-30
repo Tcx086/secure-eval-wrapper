@@ -1,5 +1,38 @@
 # Verification record — 2026-11-30
 
+## Final acceptance gate (PR #13)
+
+The acceptance decision and historical boundary blocker are recorded in
+[ACCEPTANCE.md](ACCEPTANCE.md). The earlier results below are historical evidence,
+not the final-head full regression result. The first full rerun on `1ce13b7`
+was deliberately interrupted when acceptance found the archive durability defect;
+it is not a pass. Source changes were made only after stopping that run.
+
+After committing the acceptance fix/documentation/inventory, freeze the exact
+HEAD and run:
+
+```sh
+python -m pytest backtest/tests -q -ra --basetemp <short-external-root> --junitxml <external-report.xml>
+```
+
+Also run the setup/script tests and Linux operations suite. Hosted Linux and
+Windows results must correspond to this same HEAD. A manual workflow uses the
+PR branch explicitly, and its `head_sha` and checkout commit must match; a run
+on default `main` is not acceptable. Inspect raw job summaries/logs, all skipped
+tests and any failed attempts. Do not edit source or commit during the full run.
+
+The final, exact-SHA evidence record is maintained in the
+[PR #13 verification section](https://github.com/Tcx086/secure-eval-wrapper/pull/13)
+and the external local acceptance report. This avoids making an evidence-only
+commit after freezing the tested HEAD. This document defines scope and retains
+failed/historical evidence; it does not assert a pass for an unexecuted run.
+
+The new parent-directory durability regression failed before the fix with
+`Missing expected rejection` and passed afterward. Detail tests: Linux 7 passed,
+1 Windows-only skip; Windows 6 passed, 2 POSIX-only skips. No test assertion or
+production safety floor was weakened. Both npm audits and the 15-package locked
+Python audit were refreshed during acceptance and reported zero known vulnerabilities.
+
 ## Environment and installation
 
 Windows, Python 3.11.15, a fresh isolated environment installed from

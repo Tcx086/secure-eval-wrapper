@@ -87,11 +87,14 @@ On Linux create an external JSON configuration:
 ```
 
 ```sh
-node runtime/market-detail/collector.mjs /absolute/config.json
+mkdir -p /absolute/new/data-root
+flock --nonblock /absolute/new/data-root/owner.lock node runtime/market-detail/collector.mjs /absolute/config.json
 ```
 
 This explicitly connects to public endpoints. Keep the default 50 GiB free-space
-floor. Use one writer per data root. Optional Linux storage UUID verification
+floor. Use one writer per data root: every launcher must use the same external
+lock, including during recovery. The library does not enforce process ownership;
+direct or differently locked concurrent writers are unsupported. Optional Linux storage UUID verification
 must identify the intended filesystem. `DASHBOARD_MARKET_DETAIL_STATUS` selects
 its `status.json` for Collector Overview and Sources. Archive readers expose
 raw envelopes through `iter_envelopes` and explicit products through
