@@ -38,6 +38,12 @@
     "production Linux qualification",
     "trading profitability"
   ],
-  "hosted_ci": "not_yet_executed",
+  "hosted_ci": {
+    "status": "success",
+    "platform": "Ubuntu",
+    "url": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46450909731",
+    "commit": "0f13295189778adf603bf3cb2dace7e9ab9c9f17",
+    "scope": "clean install, builds, setup/demo, targeted Python data/replay, workstation, runtime, dashboard"
+  },
   "public_market_records_in_repository": false
 }

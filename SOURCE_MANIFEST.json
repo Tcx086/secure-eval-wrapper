@@ -2775,11 +2775,11 @@
     },
     {
       "path": ".project/implementation_status.json",
-      "sha256": "45bec033097f1dfacbc687ca1e0420355c50f7f4e88da2c4a16a487a09697198"
+      "sha256": "d0ff4ee9f9f97229af0a51051945414027f1a39732b1ef7dd7f14c2b91ef3ab1"
     },
     {
       "path": ".project/verification.json",
-      "sha256": "de00d9a4cd26f2c2b89833b36ecfd4eca5f3b5a43f49fa116032ffa46032e0ea"
+      "sha256": "df6c8bbaf2ee442821b75a5ab6ac6e2675391a5a9e9629b9c41ffa9587bcc9db"
     },
     {
       "path": "AGENTS.md",
@@ -4607,7 +4607,7 @@
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
-      "sha256": "678ea314b6d9b67e402092396495d003e10f0d150d155a98c037272949b2d0a2"
+      "sha256": "f174e40e4e73fc6f81825186ecc62611a35df5749db0b858f061a3d71b012cf5"
     },
     {
       "path": "docs/MIGRATION.md",

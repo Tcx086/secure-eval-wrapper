@@ -15,9 +15,11 @@
 - Final sibling checkout prepared; explicit file inventory and credential-pattern checks passed.
 - English/Chinese instructions, locked dependencies, offline CI and public/private boundary.
 
-## Todo
+## Publication and hosted verification
 
-- Hosted CI and GitHub publication.
+- Published in [PR #12](https://github.com/Tcx086/secure-eval-wrapper/pull/12).
+- [Ubuntu CI](https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46450909731) passed on implementation commit `0f13295189778adf603bf3cb2dace7e9ab9c9f17`: clean installation, builds, setup/demo, targeted Python data/replay checks, workstation, runtime and dashboard.
+- Full Python regression was performed locally on Windows; hosted CI runs the documented targeted subset.
 
 ## Unestablished claims
 

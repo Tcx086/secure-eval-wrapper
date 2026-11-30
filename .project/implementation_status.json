@@ -1,7 +1,7 @@
 {
   "schema_version": "open-edition-1",
   "project": "Microstructure Research Platform \u2014 Open Edition",
-  "status": "locally_validated",
+  "status": "published_and_ci_validated",
   "completed": [
     "snapshot_import",
     "private_campaign_exclusion",
@@ -17,14 +17,14 @@
     "public_network_smoke",
     "target_relocation",
     "documentation_and_lockfiles",
-    "release_inventory_audit"
-  ],
-  "todo": [
+    "release_inventory_audit",
     "hosted_ci",
     "github_publication"
   ],
+  "todo": [],
   "live_trading": false,
   "public_network_tested": true,
-  "published": false,
-  "verification": ".project/verification.json"
+  "published": true,
+  "verification": ".project/verification.json",
+  "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/12"
 }
