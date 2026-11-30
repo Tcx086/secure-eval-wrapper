@@ -17,6 +17,15 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - name: Use a short canonical test root on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $testRoot = Join-Path '${{ runner.temp }}' 'rt'
+          [IO.Directory]::CreateDirectory($testRoot) | Out-Null
+          foreach ($name in @('TEMP', 'TMP', 'TMPDIR', 'RUNTIME_TEST_TEMP')) {
+            "$name=$testRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          }
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
@@ -36,9 +45,9 @@ jobs:
       - run: python -m examples.gap_research --output '${{ runner.temp }}/gap-workflow'
       - run: python -m examples.safety_boundaries
       - if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
-        run: python -m pytest backtest/tests/test_microstructure_data.py backtest/tests/test_active_part_index.py backtest/tests/test_event_replay.py backtest/tests/test_replay_boundary_causality.py backtest/tests/test_data_access.py backtest/tests/test_market_detail.py backtest/tests/test_execution_boundaries.py backtest/tests/test_offline_workflow.py -q
+        run: python -m pytest backtest/tests/test_microstructure_data.py backtest/tests/test_active_part_index.py backtest/tests/test_event_replay.py backtest/tests/test_replay_boundary_causality.py backtest/tests/test_data_access.py backtest/tests/test_market_detail.py backtest/tests/test_execution_boundaries.py backtest/tests/test_offline_workflow.py backtest/tests/test_l2_persistence.py backtest/tests/test_v2_preparation.py backtest/tests/test_personal_trust.py -q --basetemp '${{ runner.temp }}/p'
       - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: python -m pytest backtest/tests -q
+        run: python -m pytest backtest/tests -q --basetemp '${{ runner.temp }}/p'
       - run: npm test --prefix workstation
       - run: npm test --prefix runtime
       - run: npm test --prefix dashboard

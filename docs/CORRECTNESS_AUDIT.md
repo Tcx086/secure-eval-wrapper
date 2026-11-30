@@ -15,6 +15,16 @@ This is an evidence-based repair report, not a proof that all defects are absent
 | Endpoint/lifecycle drift from source fixes | Supplemental OKX connection used retired port; storage renewal used wrong process identity; status permissions set after publication | Source regressions migrated; production checks retained |
 | Public shell and fixture portability | Personal paths and historical host source bundles remained; explicit arguments/PATH and current generic harness replace them | Boundary scan and behavioral canary tests |
 | Boundary scanner compared resolved files with an unresolved root | Windows CI short-path aliases falsely appeared to escape; scan root is now canonicalized | New failing noncanonical-root regression, plus unchanged traversal rejection |
+| L2 persistence containment had the same unresolved-root assumption | V2 preparation rejected safe Windows short-path aliases; the shared helper now resolves the root before comparing | Failing regression followed by 99 affected tests passing; escaping paths remain rejected |
+
+Hosted Windows also exposed test-harness limits: its default temp path exceeded
+the existing production path budget, filesystem stress exceeded the test deadline,
+and journal polling could leave an expected rejection temporarily unhandled.
+CI now uses a short external temp root; Windows test concurrency is two workers,
+the 10,000-cycle stress test retains all iterations with a 180-second harness
+deadline, and the native handle test allows 30 seconds for PowerShell startup.
+The original rejected bridge promise is observed immediately and still asserted.
+No production path, lease, shutdown, storage or validation limit was changed.
 
 Accounting audit exercised partial reductions and reversals. Entry fees are
 allocated exactly once and total trade net PnL matches ledger cash after closure.

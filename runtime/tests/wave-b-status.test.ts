@@ -165,4 +165,4 @@ it.skipIf(process.platform !== 'win32')('recovers a real Windows reader handle d
     if (child.exitCode === null) child.kill();
     await exited;
   }
-}, 10000);
+}, 30000);

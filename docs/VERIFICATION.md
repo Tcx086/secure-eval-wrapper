@@ -49,13 +49,18 @@ Windows without the needed privilege; traversal validation still runs.
 The fresh WSL run emitted one pytest cache-write permission warning against the
 shared Windows checkout; all assertions completed, with artifacts outside source.
 
-Full Python regression: **1,772 passed, 4 skipped, 10 subtests passed** in 27m15s, using
+Full Python regression before the CI portability follow-up: **1,772 passed,
+4 skipped, 10 subtests passed** in 27m15s, using
 `python -m pytest backtest/tests -q --basetemp <unique-short-external-directory>`.
 The first run produced 1,671 passed, 11 failed, 66 setup errors and 4 skipped while
 source files were edited during its execution. Failures included frozen code
 identity and semantic-evidence mismatch checks. It is retained as a failed run,
 not counted as a full pass; it also predates the final regression additions. The
 stable-source complete rerun passed without weakening any provenance check.
+The subsequent L2 root-canonicalization fix passed 99 affected persistence,
+preparation, trust-boundary and gap-reader tests, with two Windows symlink skips;
+these suites are now included in ordinary CI. The full suite was not repeated
+after that one-line containment fix.
 
 Initial Linux operations failures from a missing local Node executable and a
 test bound to an excluded personal adapter were resolved. Canonical renewal
@@ -105,7 +110,11 @@ The review branch is published in [PR #13](https://github.com/Tcx086/secure-eval
 The first hosted Windows run exposed noncanonical temporary-directory aliases
 in the boundary scanner's containment comparison. A local regression reproduced
 the failure; canonicalizing the scan root fixes it while traversal still fails.
-The corrected hosted rerun is pending. The workflow installs
+The next run passed Ubuntu but exposed Windows test temp-path budgets, filesystem
+timeouts, the analogous L2 root-canonicalization defect and a delayed rejection
+handler in a test. Their focused regressions passed; CI uses short external
+paths and retains the 10,000-cycle stress test with a longer Windows harness
+deadline. The corrected hosted rerun is pending. The workflow installs
 from scratch, builds, exercises offline examples and regression suites on
 Linux/Windows, and runs full Python regression on weekly/manual invocations.
 Logs and synthetic outputs are retained outside Git.

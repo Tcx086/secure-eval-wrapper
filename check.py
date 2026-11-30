@@ -23,7 +23,7 @@ def main():
     npm = shutil.which("npm.cmd" if os.name == "nt" else "npm")
     if not npm:
         parser.error("Install Node.js 22.23.2 and npm first")
-    python_tests = ["backtest/tests"] if args.full else [f"backtest/tests/{name}" for name in ("test_microstructure_data.py", "test_active_part_index.py", "test_event_replay.py", "test_replay_boundary_causality.py")]
+    python_tests = ["backtest/tests"] if args.full else [f"backtest/tests/{name}" for name in ("test_microstructure_data.py", "test_active_part_index.py", "test_event_replay.py", "test_replay_boundary_causality.py", "test_l2_persistence.py", "test_v2_preparation.py", "test_personal_trust.py")]
     with tempfile.TemporaryDirectory(prefix="ms-", dir=parent) as temporary:
         commands = [
             [sys.executable, "-m", "unittest", "test_configure", "test_demo", "-v"],

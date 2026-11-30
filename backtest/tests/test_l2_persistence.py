@@ -12,6 +12,14 @@ from backtest.tests.support.l2 import _frame, _checkpoint, _spool
 import backtest.discovery.data.l2_persistence as persistence
 
 
+def test_within_canonicalizes_root_but_preserves_escape_rejection(tmp_path):
+    (tmp_path / 'nested').mkdir()
+    root = tmp_path / 'nested' / '..'
+    assert persistence._within(root, 'part.json') == tmp_path.resolve() / 'part.json'
+    with pytest.raises(ValueError, match='escapes'):
+        persistence._within(root, '../outside.json')
+
+
 @pytest.mark.parametrize("operation", ["write", "fsync"])
 def test_atomic_storage_io_failure_never_replaces_authority(tmp_path, monkeypatch, operation):
     target = tmp_path / "authority.json"

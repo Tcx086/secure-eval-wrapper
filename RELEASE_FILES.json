@@ -23,7 +23,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "af898504614693cc319bdbfd0b1196a5412bd2d8a950bb3459ab5df504961d15"
+      "sha256": "fcde99664bfed8a50295238b0e85b52309d6933d79583b9e98b187d0ebc244b7"
     },
     {
       "path": ".gitignore",
@@ -535,7 +535,7 @@
     },
     {
       "path": "backtest/discovery/data/l2_persistence.py",
-      "sha256": "02e203859f0e5d97df3a77b98b2129b1073619970efd9b3164dce4047635f3b6"
+      "sha256": "10b66c7750784d36dec75c9d62dab87dbd10038c23c8c8f045860024c08c69e4"
     },
     {
       "path": "backtest/discovery/data/l2_reconstruction.py",
@@ -1243,7 +1243,7 @@
     },
     {
       "path": "backtest/tests/test_l2_persistence.py",
-      "sha256": "11a38471a5345755174f066a7f6aa7f30553de8199ed2d7043f7192674e883ed"
+      "sha256": "49fe745dd0724f1066e16caba3ec720dd4e4605c0ca6025ca045dca08ef4e28a"
     },
     {
       "path": "backtest/tests/test_liquidation_pressure_v1.py",
@@ -1407,7 +1407,7 @@
     },
     {
       "path": "check.py",
-      "sha256": "e98f0ebac58245ad9d5b3a3b5963658d99e42b8d06a82f462e899b75196beeab"
+      "sha256": "d59b9bceb8a6001995d20970189ed5461f323f298788be0cc97f957298bd8454"
     },
     {
       "path": "configure.py",
@@ -1963,7 +1963,7 @@
     },
     {
       "path": "docs/CORRECTNESS_AUDIT.md",
-      "sha256": "31399f6aafd190c16ff599cbf7dccd54412c9e14b9bb6a4008a834abd02ae7f5"
+      "sha256": "b453c7b1c96c8c5d0aefdb52f79aa0ac38a18ebc5606608899f77426b77af039"
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
@@ -1999,7 +1999,7 @@
     },
     {
       "path": "docs/VERIFICATION.md",
-      "sha256": "88ca85cafc1bfce5f3a34c85a14b74f5177119e24a66b8c6416f757f267bf729"
+      "sha256": "88cef1a1fca275fe6dda48ceb023264aacd8ac975760da8972b286a400435571"
     },
     {
       "path": "examples/__init__.py",
@@ -2555,7 +2555,7 @@
     },
     {
       "path": "runtime/tests/l2-capture.test.ts",
-      "sha256": "55c8e2d0f3d46f9e686c38598aa9816ee4c4300792a0ce0c61160a7c611269b4"
+      "sha256": "05ac4eb584b97b324cc9c76ea7f63fd5f359d738a54bbed57948ef55ae66974a"
     },
     {
       "path": "runtime/tests/l2-forensic-ring.test.ts",
@@ -2643,7 +2643,7 @@
     },
     {
       "path": "runtime/tests/v2-diagnostics.test.ts",
-      "sha256": "9c88086a9562b77fbb0677a4e9c2e2301f5af8dde64c99d1bee39bcb3e9c912d"
+      "sha256": "4ab36dc25ffb7083113e041a5ae1a412c0cde034dff9d66214d5e4dcb8910ba8"
     },
     {
       "path": "runtime/tests/v2-frontier-worker.test.ts",
@@ -2671,7 +2671,7 @@
     },
     {
       "path": "runtime/tests/wave-b-status.test.ts",
-      "sha256": "632b07affbdba7a1e7d9f4568bb38caaca092473af4db02619325481e80de6cd"
+      "sha256": "9a60ac32a381038a5b6c83c7c876ddef757971df3f233bfaf52634f35f47eac6"
     },
     {
       "path": "runtime/tests/wave-c-forensic.test.ts",
@@ -2695,7 +2695,7 @@
     },
     {
       "path": "runtime/vitest.config.ts",
-      "sha256": "19b3d8777f782552dd8a68de85464e73baa39da3719a54b7ed6779ea3217f306"
+      "sha256": "96a90c38a69844d457128ec1e79726a3a90099689200c0983b0190929b62cbd8"
     },
     {
       "path": "scripts/check_docs.py",

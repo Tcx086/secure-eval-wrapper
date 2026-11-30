@@ -21,6 +21,8 @@ test.each(["normal", "timeout", "abnormal", "large-stderr"])("bridge persists %s
   try {
     const result = bridge.runModule("diagnostic", ["turn"], "work", mode === "timeout" ? 500 : 5000, "test bridge",
       { operation_id: "stable-operation", segment: { start_ms: 0, end_ms: 3600000 }, deadline_monotonic_ms: performance.now() + 600000 });
+    // Observe fast rejection before polling; the original promise is still asserted below.
+    void result.catch(() => {});
     await vi.waitFor(async () => expect(await readFile(path.join(root, "bridge.jsonl"), "utf8")).toContain('"CALL_START"'));
     if (mode === "normal") expect(await result).toMatchObject({ verdict: "PASS" });
     else await expect(result).rejects.toThrow("failed");

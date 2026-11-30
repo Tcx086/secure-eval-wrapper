@@ -12,7 +12,7 @@ process.env.TSX_DISABLE_CACHE = '1';
 export default defineConfig({
   cacheDir: fileURLToPath(new URL('../runtime-state/vite-cache/runtime/', import.meta.url)),
   test: {
-    maxWorkers: 4,
+    maxWorkers: process.platform === "win32" ? 2 : 4,
     testTimeout: 15000,
     cache: false,
     exclude: ["dist/**", "node_modules/**"]
