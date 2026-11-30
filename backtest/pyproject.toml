@@ -37,6 +37,7 @@ packages = [
   "backtest.alpha.shadow",
   "backtest.api",
   "backtest.discovery",
+  "backtest.data_access",
   "backtest.discovery.data",
   "backtest.discovery.options",
   "backtest.discovery.research",

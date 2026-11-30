@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
+from math import isfinite
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Protocol
 
@@ -56,6 +57,10 @@ class MarketFrame:
     extras: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
+        if any(not isfinite(v) or v <= 0 for v in (self.open, self.high, self.low, self.close)):
+            raise ValueError("OHLC prices must be finite and positive")
+        if not isfinite(self.volume) or self.volume < 0:
+            raise ValueError("volume must be finite and nonnegative")
         object.__setattr__(self, "open_time", utc_text(self.open_time))
         object.__setattr__(self, "event_time", utc_text(self.event_time))
         object.__setattr__(self, "extras", MappingProxyType(dict(self.extras)))
@@ -108,6 +113,9 @@ class Decision:
     decision_id: str = ""
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "intent", Intent(self.intent))
+        if not isfinite(self.reference_price) or self.reference_price <= 0:
+            raise ValueError("reference_price must be finite and positive")
         event = utc_text(self.event_time)
         maximum = utc_text(self.input_maximum_time)
         object.__setattr__(self, "event_time", event)
@@ -116,8 +124,8 @@ class Decision:
             raise ValueError("decision reads information after its event time")
         if not 0 < float(self.quantity_fraction) <= 1:
             raise ValueError("quantity_fraction must be in (0, 1]")
-        if float(self.notional_scale) <= 0:
-            raise ValueError("notional_scale must be positive")
+        if not isfinite(float(self.notional_scale)) or float(self.notional_scale) <= 0:
+            raise ValueError("notional_scale must be finite and positive")
         if not self.decision_id:
             object.__setattr__(
                 self,
