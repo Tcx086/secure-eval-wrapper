@@ -31,3 +31,18 @@ class BoundaryTests(unittest.TestCase):
             (root/'research').mkdir()
             (root/'research'/'validator.py').write_text('def valid(value): return value > 0\n')
             self.assertEqual(boundary.scan(root,['research/validator.py']),[])
+
+    def test_root_is_canonicalized_before_containment_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'nested').mkdir()
+            (root/'example.py').write_text('price = 100\n')
+            self.assertEqual(boundary.scan(root/'nested'/'..',['example.py']),[])
+
+    def test_traversal_remains_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            (root/'nested').mkdir()
+            (root/'outside.py').write_text('price = 100\n')
+            self.assertEqual(boundary.scan(root/'nested',['../outside.py']),
+                [dict(path='../outside.py',rule='linked-or-escaping-file')])

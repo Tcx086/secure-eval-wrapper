@@ -28,6 +28,7 @@ def files(root):
 
 
 def scan(root, names):
+    root = root.resolve()
     findings = []
     for name in names:
         path = root / name

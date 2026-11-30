@@ -14,6 +14,7 @@ This is an evidence-based repair report, not a proof that all defects are absent
 | Missing standalone gap access | Valid committed intervals discarded with failed hours; public reader now retains verified subintervals and explicit exclusions | Ten synthetic native-reader tests, including mutations, recovery and cross-hour seeds |
 | Endpoint/lifecycle drift from source fixes | Supplemental OKX connection used retired port; storage renewal used wrong process identity; status permissions set after publication | Source regressions migrated; production checks retained |
 | Public shell and fixture portability | Personal paths and historical host source bundles remained; explicit arguments/PATH and current generic harness replace them | Boundary scan and behavioral canary tests |
+| Boundary scanner compared resolved files with an unresolved root | Windows CI short-path aliases falsely appeared to escape; scan root is now canonicalized | New failing noncanonical-root regression, plus unchanged traversal rejection |
 
 Accounting audit exercised partial reductions and reversals. Entry fees are
 allocated exactly once and total trade net PnL matches ledger cash after closure.

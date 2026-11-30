@@ -1,7 +1,7 @@
 {
   "schema_version": "open-edition-1",
   "project": "Microstructure Research Platform \u2014 Open Edition",
-  "status": "parity_hardening_locally_verified",
+  "status": "parity_hardening_in_review",
   "todo": [
     "Deferred generic utility extraction per parity inventory",
     "Realistic execution and prospective validation per backlog"
@@ -17,8 +17,9 @@
     "local_verification": "PASS: full Python 1772 passed, 4 skipped, 10 subtests; see docs/VERIFICATION.md",
     "public_network_tested": true,
     "hosted_ci": "pending",
-    "published": false,
-    "public_network_scope": "Bounded read-only matching-trade/BBO connectivity and normalization; not durable capture or qualification"
+    "published": true,
+    "public_network_scope": "Bounded read-only matching-trade/BBO connectivity and normalization; not durable capture or qualification",
+    "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/13"
   },
   "previous_release": {
     "completed": [

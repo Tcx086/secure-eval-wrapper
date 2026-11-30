@@ -31,7 +31,7 @@
     },
     {
       "path": ".project/implementation_status.json",
-      "sha256": "b390d19e3518438ca499d016b08f63ce5e13a1cc3f00a388ca5afb5665da93dc"
+      "sha256": "01928192e4d829864084258c2680644210d0e22a3e8c31f310458cdc328177a1"
     },
     {
       "path": ".project/parity-inventory.json",
@@ -1963,7 +1963,7 @@
     },
     {
       "path": "docs/CORRECTNESS_AUDIT.md",
-      "sha256": "003e0286e7997ed4c2996b07c242a8ed5b1393fdfca717d2c3c7ab8a3c721917"
+      "sha256": "31399f6aafd190c16ff599cbf7dccd54412c9e14b9bb6a4008a834abd02ae7f5"
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
@@ -1999,7 +1999,7 @@
     },
     {
       "path": "docs/VERIFICATION.md",
-      "sha256": "f0aab55c580a8c79f38ea64615b44472a482dc6e31788f34557973736f4c7bae"
+      "sha256": "88ca85cafc1bfce5f3a34c85a14b74f5177119e24a66b8c6416f757f267bf729"
     },
     {
       "path": "examples/__init__.py",
@@ -2703,7 +2703,7 @@
     },
     {
       "path": "scripts/public_boundary.py",
-      "sha256": "311ee2829dd71a808d63ea0f84050aa42f6174d5b2fb73bccf6378e9dfe0933b"
+      "sha256": "e5b099fc4c3f1d17a1e0b695018a7f1893a2e83ecf7764a939e2b3c319ba2927"
     },
     {
       "path": "scripts/release_inventory.py",
@@ -2715,7 +2715,7 @@
     },
     {
       "path": "scripts/test_public_boundary.py",
-      "sha256": "80c1efe42bd0738d6861aeb743d8ab40be14c985fb5d31954a3075adfaa840c4"
+      "sha256": "1217b728e2835755870a823a85ec02e1676a489ff36543a0151a9e9fb46833ad"
     },
     {
       "path": "scripts/test_release_inventory.py",

@@ -20,7 +20,7 @@ them into a single unique-test total.
 | Check / command from repository root | Passed | Failed | Skipped |
 |---|---:|---:|---:|
 | `python -m unittest test_configure test_demo -v` | 5 | 0 | 0 |
-| `python -m unittest discover -s scripts -p 'test_*.py' -v` | 5 | 0 | 0 |
+| `python -m unittest discover -s scripts -p 'test_*.py' -v` | 7 | 0 | 0 |
 | `python check.py --temp-root <short-external-directory>` | PASS | 0 | platform skips below |
 | Data/snapshot/replay Python subset inside `check.py` | 149 | 0 | 0 |
 | New gap/detail/execution/workflow Python subset (Windows) | 57 + 10 subtests | 0 | 0 |
@@ -101,7 +101,11 @@ Audit results are point-in-time observations, not guarantees.
 
 ## Hosted CI and remaining limits
 
-Hosted CI is pending publication of the review branch. The workflow installs
+The review branch is published in [PR #13](https://github.com/Tcx086/secure-eval-wrapper/pull/13).
+The first hosted Windows run exposed noncanonical temporary-directory aliases
+in the boundary scanner's containment comparison. A local regression reproduced
+the failure; canonicalizing the scan root fixes it while traversal still fails.
+The corrected hosted rerun is pending. The workflow installs
 from scratch, builds, exercises offline examples and regression suites on
 Linux/Windows, and runs full Python regression on weekly/manual invocations.
 Logs and synthetic outputs are retained outside Git.
