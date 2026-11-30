@@ -1,0 +1,28 @@
+{
+  "name": "onchain-microstructure-lens",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @oml/contracts && npm run build -w @oml/shared && npm run build -w @oml/collector",
+    "test": "vitest run --configLoader native",
+    "ws:replay:test": "vitest run --configLoader native apps/collector/src/ws",
+    "ws:live:smoke": "npm run ws:live:smoke -w @oml/collector --",
+    "discovery:normalized-public-feed": "npm run discovery:normalized-public-feed -w @oml/collector --",
+    "build:production": "npm run build && node scripts/build-production.mjs"
+  },
+  "dependencies": {
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.16",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "esbuild": "0.28.1"
+  }
+}

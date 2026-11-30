@@ -1,0 +1,27 @@
+schema_version: 1
+run:
+  final_liquidation: true
+execution:
+  fee_bps: 5.0
+  slippage_bps: 5.0
+  intrabar_semantics: OHLC path is unknown; ambiguous same-bar events use a conservative declared order.
+portfolio:
+  initial_equity: 100000.0
+  notional_per_trade: 10000.0
+  strategy_notional_scale: {}
+  symbol_notional_scale: {}
+datasets:
+  example-strategy:
+    - synthetic-or-external-dataset-id
+dataset_evidence:
+  synthetic-or-external-dataset-id: PREVIOUSLY_SEEN
+validation:
+  applicability:
+    reference_live_parity: false
+    symbol_stability: false
+    component_ablation: false
+    state_conditional_analysis: false
+    transferability: false
+    dsr: false
+    pbo: false
+  evidence_files: []

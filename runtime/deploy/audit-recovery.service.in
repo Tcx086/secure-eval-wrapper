@@ -1,0 +1,35 @@
+[Unit]
+Description=Independent full byte audit recovery of sealed hourly certificates
+After=local-fs.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@RELEASE_ROOT@
+ExecStart=@PYTHON@ -B -m backtest.discovery.data.v2_audit_recovery --root @RUN_ROOT@ --output-root /var/lib/microstructure-audit-recovery --verifier-commit @COMMIT@
+User=microstructure
+Group=microstructure
+StateDirectory=microstructure-audit-recovery
+StateDirectoryMode=0755
+UMask=0022
+TimeoutStartSec=20min
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=768M
+MemorySwapMax=0
+TasksMax=16
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/microstructure-audit-recovery
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX
+Environment=MICROSTRUCTURE_ROLE=RESEARCH
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1

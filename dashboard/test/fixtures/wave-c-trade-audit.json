@@ -1,0 +1,14 @@
+{
+  "result": "FAIL",
+  "rows": 2,
+  "duplicate_native_identities": 1,
+  "invalid_files": 1,
+  "rows_by_lane": {
+    "okx|perp|BTCUSDT|TRADE": 2
+  },
+  "decimal_exactness_gap": true,
+  "duplicate_policy": "retain_receptions_fail_readiness_if_nonzero",
+  "errors": [
+    "C:\\Users\\example-user\\AppData\\Local\\Temp\\wave-c-audit-GfhuRD\\database\\microstructure\\raw-capture-v1\\invalid.parquet: Parquet file size is 7 bytes, smaller than the minimum file footer (8 bytes)"
+  ]
+}

@@ -1,0 +1,38 @@
+[Unit]
+Description=Independent continuous Binance/OKX supplementary OI and Funding
+After=network-online.target chrony.service srv-microstructure-hot.mount microstructure-campaign.service microstructure-collector.service
+BindsTo=srv-microstructure-hot.mount microstructure-campaign.service
+PartOf=microstructure-campaign.service
+ConditionPathExists=/etc/microstructure/derivatives.json
+
+[Service]
+Type=exec
+User=microstructure
+Group=microstructure
+WorkingDirectory=@RELEASE@
+ExecStart=/opt/microstructure-venvs/@SHA@/bin/python -B @RELEASE@/deploy/linux/derivatives/launch.py run
+Environment=MICROSTRUCTURE_ROLE=COLLECTOR
+Environment=COLLECTOR_CONFIG=/etc/microstructure/derivatives.json
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Restart=no
+RuntimeMaxSec=infinity
+TimeoutStopSec=150
+KillMode=mixed
+UMask=0027
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/microstructure/hot/supplementary-derivatives-v1
+MemoryMax=768M
+CPUQuota=25%
+TasksMax=64

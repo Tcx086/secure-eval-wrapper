@@ -1,0 +1,17 @@
+{
+  "name": "microstructure-observability-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node collector-server.mjs",
+    "collector": "node collector-server.mjs",
+    "research": "node research-server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node test/microstructure-smoke.mjs && node test/split-smoke.mjs",
+    "benchmark": "node test/split-benchmark.mjs"
+  }
+}

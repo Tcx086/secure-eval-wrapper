@@ -1,0 +1,49 @@
+{
+  "schema_version": "open-edition-verification-v1",
+  "date": "2026-11-30",
+  "platform": "Windows",
+  "python": "3.11",
+  "node": "22.23.2",
+  "fresh_install": true,
+  "isolated_import_from_final_checkout": true,
+  "setup_demo_tests_passed": 5,
+  "python_full_summary": "1713 passed, 4 skipped across initial run and repaired-tail run; all 1717 current tests accounted for",
+  "runtime": {
+    "passed": 312,
+    "skipped": 1,
+    "skip_reason": "Linux SIGUSR2 test on Windows"
+  },
+  "workstation": {
+    "passed": 323
+  },
+  "dashboard": {
+    "passed": 127
+  },
+  "offline_acceptance": "PASS",
+  "synthetic_factor_example": "PASS",
+  "synthetic_backtest_example": "PASS",
+  "public_network_smoke": {
+    "venue": "OKX",
+    "symbol": "BTCUSDT",
+    "requested_duration_ms": 15000,
+    "capture_result": "PASS",
+    "maintenance_result": "PASS",
+    "readiness_result": "PENDING_VALIDATION",
+    "persisted_facts": 141,
+    "sequence_mismatches": 0,
+    "final_spool_rows": 0
+  },
+  "not_established": [
+    "sustained 24h/7d certification",
+    "production Linux qualification",
+    "trading profitability"
+  ],
+  "hosted_ci": {
+    "status": "success",
+    "platform": "Ubuntu",
+    "url": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46450909731",
+    "commit": "0f13295189778adf603bf3cb2dace7e9ab9c9f17",
+    "scope": "clean install, builds, setup/demo, targeted Python data/replay, workstation, runtime, dashboard"
+  },
+  "public_market_records_in_repository": false
+}

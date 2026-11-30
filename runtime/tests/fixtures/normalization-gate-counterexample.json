@@ -1,0 +1,9 @@
+{
+  "case": "Healthy trade worker with one rejected target event",
+  "top_level_field_exists": false,
+  "worker_rejection_sum": 1,
+  "current_combined_gate_detects_rejection": false,
+  "expected_gate_detects_rejection": true,
+  "gate_pass": false,
+  "source": "runtime/src/microstructure-capture.ts:117; runtime/src/supervisor.ts:190,285"
+}

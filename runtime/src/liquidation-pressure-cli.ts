@@ -1,0 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { runPressure, type PressureConfig } from './liquidation-pressure.js';
+const [file = 'config/liquidation-pressure-v1.json', seconds = '1800', flag] = process.argv.slice(2);
+const config = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, '')) as PressureConfig;
+config.root = path.resolve(path.dirname(file), config.root);
+if (flag === '--enable') config.enabled = true;
+const duration = Number(seconds) * 1000;
+if (!Number.isSafeInteger(duration) || duration <= 0) throw new Error('duration must be positive seconds');
+console.log(JSON.stringify(await runPressure(config, duration)));

@@ -1,0 +1,8 @@
+{
+  "policy_version": "candidate-monitoring-v1",
+  "incremental_only_at_six_hour_checkpoint": true,
+  "minimum_shadow_samples": 500,
+  "allowed_operational_states": ["STABLE", "DECAYING", "BROKEN", "REVERSED", "INSUFFICIENT_DATA"],
+  "forbidden_automatic_promotions": ["GENERALIZABLE_INFORMATION_CANDIDATE", "TRADING_EXPRESSION_CANDIDATE", "ALPHA_CANDIDATE"],
+  "quality_required": ["READY", "PARTIAL_WITH_REQUIRED_LANES"]
+}

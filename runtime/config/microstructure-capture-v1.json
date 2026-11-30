@@ -1,0 +1,11 @@
+{
+  "profile_name": "microstructure-capture-v1",
+  "l2_config": "l2-research-capture-v1.json",
+  "trade_config": "research-first-capture-v2.json",
+  "venues": ["binance", "okx", "bybit"],
+  "symbols": ["BTCUSDT", "ETHUSDT"],
+  "trade_market_type": "perp",
+  "failure_policy": "independent_capture_combined_verdict",
+  "native_duplicate_policy": "retain_receptions_fail_readiness_if_nonzero",
+  "trade_decimal_exactness_gap": true
+}

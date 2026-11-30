@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DerivativeStateFactV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "venue",
+    "market_type",
+    "instrument",
+    "native_instrument",
+    "identity_key",
+    "identity_strength",
+    "exchange_event_time",
+    "received_time",
+    "received_monotonic_ns",
+    "source_channel",
+    "source_push_timestamp",
+    "raw_payload_hash",
+    "raw_payload",
+    "normalization_status",
+    "normalization_reason",
+    "source_metadata_version",
+    "source_coverage",
+    "source_availability",
+    "source_method",
+    "source_cadence_ms",
+    "capture_session",
+    "message_ordinal",
+    "request_start_monotonic",
+    "response_received_monotonic",
+    "open_interest_native",
+    "open_interest_unit",
+    "open_interest_base",
+    "open_interest_quote_value",
+    "open_interest_value_currency",
+    "open_interest_convention",
+    "single_side_open_interest",
+    "single_side_open_interest_value",
+    "mark_price",
+    "index_price",
+    "funding_rate",
+    "funding_interval",
+    "premium_or_basis",
+    "state_update_type",
+    "open_interest_event_time",
+    "mark_price_event_time",
+    "index_price_event_time",
+    "funding_rate_event_time"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "DerivativeStateFactV1"
+    },
+    "venue": {
+      "enum": [
+        "binance",
+        "okx",
+        "bybit"
+      ]
+    },
+    "market_type": {
+      "const": "perp"
+    },
+    "instrument": {
+      "enum": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ]
+    },
+    "native_instrument": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "identity_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "identity_strength": {
+      "enum": [
+        "NATIVE_ID",
+        "SEQUENCE",
+        "COMPOSITE",
+        "WEAK"
+      ]
+    },
+    "exchange_event_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "received_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "received_monotonic_ns": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_channel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_push_timestamp": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "raw_payload_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "raw_payload": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "normalization_status": {
+      "enum": [
+        "NORMALIZED",
+        "PARTIAL"
+      ]
+    },
+    "normalization_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_metadata_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_coverage": {
+      "enum": [
+        "FULL_AS_DOCUMENTED",
+        "AGGREGATED",
+        "SAMPLED",
+        "RATE_LIMITED",
+        "UNKNOWN"
+      ]
+    },
+    "source_availability": {
+      "enum": [
+        "AVAILABLE",
+        "SOURCE_LIMITED",
+        "SOURCE_UNAVAILABLE"
+      ]
+    },
+    "source_method": {
+      "enum": [
+        "WS",
+        "REST_POLL"
+      ]
+    },
+    "source_cadence_ms": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "capture_session": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "message_ordinal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "request_start_monotonic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "response_received_monotonic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "open_interest_native": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "open_interest_unit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "open_interest_base": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "open_interest_quote_value": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "open_interest_value_currency": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "open_interest_convention": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "single_side_open_interest": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "single_side_open_interest_value": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "mark_price": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "index_price": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "funding_rate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "funding_interval": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "premium_or_basis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "state_update_type": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "open_interest_event_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "mark_price_event_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "index_price_event_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "funding_rate_event_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}

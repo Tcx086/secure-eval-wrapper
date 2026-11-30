@@ -1,0 +1,10 @@
+{
+  "binance_liquidation": {"e":"forceOrder","E":1800000000123,"o":{"s":"BTCUSDT","S":"SELL","o":"LIMIT","f":"IOC","q":"0.12345678901234567890","p":"100001.1200","ap":"100000.12345678901234567890","X":"FILLED","l":"0.1000","z":"0.12345678901234567890","T":1800000000122}},
+  "okx_liquidation": {"arg":{"channel":"liquidation-orders","instType":"SWAP"},"data":[{"instType":"SWAP","instId":"BTC-USDT-SWAP","details":[{"side":"sell","posSide":"long","bkPx":"100000.1200","sz":"13.0000","ts":"1800000000122"},{"side":"buy","posSide":"short","bkPx":"100002.12","sz":"2","ts":"1800000000122"}]},{"instType":"SWAP","instId":"ETH-USDT-SWAP","details":[{"side":"sell","posSide":"net","bkPx":"4000.1200","sz":"3","ts":"1800000000121"}]}]},
+  "bybit_liquidation": {"topic":"allLiquidation.BTCUSDT","type":"snapshot","ts":1800000000123,"data":[{"T":1800000000122,"s":"BTCUSDT","S":"Buy","v":"0.2000","p":"100000.1200"},{"T":1800000000122,"s":"BTCUSDT","S":"Sell","v":"0.2000","p":"100000.1200"},{"T":1800000000122,"s":"BTCUSDT","S":"Buy","v":"0.2000","p":"100000.1200"}]},
+  "binance_oi": {"symbol":"BTCUSDT","openInterest":"1000.123456789012345678901","time":1800000000123},
+  "binance_mark": {"e":"markPriceUpdate","E":1800000000123,"s":"BTCUSDT","p":"100000.1","i":"100001.2","r":"-0.000100","T":1800028800000},
+  "okx_oi": {"arg":{"channel":"open-interest","instId":"BTC-USDT-SWAP"},"data":[{"instType":"SWAP","instId":"BTC-USDT-SWAP","oi":"2216113.01000000309","oiCcy":"22161.1301000000309","oiUsd":"1939251795.54769270396321","ts":"1800000000123"}]},
+  "bybit_oi": {"topic":"tickers.BTCUSDT","type":"snapshot","ts":1800000000123,"cs":123,"data":{"symbol":"BTCUSDT","openInterest":"1000.0000","openInterestValue":"100000000.0000","singleOpenInterest":"500.0000","singleOpenInterestValue":"50000000.0000","markPrice":"100000.00","indexPrice":"99999.00","fundingRate":"-0.00010","fundingIntervalHour":"8"}},
+  "okx_metadata": {"BTC-USDT-SWAP":{"instType":"SWAP","instId":"BTC-USDT-SWAP","ctType":"linear","ctVal":"0.01","ctMult":"1","ctValCcy":"BTC"},"ETH-USDT-SWAP":{"instType":"SWAP","instId":"ETH-USDT-SWAP","ctType":"linear","ctVal":"0.1","ctMult":"1","ctValCcy":"ETH"}}
+}

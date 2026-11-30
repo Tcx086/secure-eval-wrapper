@@ -1,0 +1,8 @@
+{
+  "policy_version": "calendar-survival-v1",
+  "minimum_calendar_blocks": 8,
+  "minimum_calendar_days": 28,
+  "minimum_samples_per_block": 500,
+  "stable_expected_sign_fraction": 0.75,
+  "broken_expected_sign_fraction": 0.5
+}

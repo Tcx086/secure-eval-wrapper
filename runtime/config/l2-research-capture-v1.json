@@ -1,0 +1,25 @@
+{
+  "runtime_schema_version": "l2-runtime-config-v1",
+  "config_identity": "config:b05712252ed0ab5afdca395b734b602e83968d1ff9da36f04e54075f9c960a56",
+  "profile_name": "l2-research-capture-v1",
+  "venues": ["binance", "okx", "bybit"],
+  "symbols": ["BTCUSDT", "ETHUSDT"],
+  "capture": { "batch_interval_ms": 1000, "max_batch_rows": 5000, "checkpoint_interval_ms": 30000 },
+  "spool": {
+    "max_batches": 1000,
+    "max_bytes": 4294967296,
+    "degraded_bytes": 2147483648,
+    "failed_bytes": 4294967296,
+    "degraded_age_ms": 60000,
+    "failed_age_ms": 300000
+  },
+  "compaction": { "target_bytes": 134217728, "target_rows": 700000, "interval_ms": 300000 },
+  "paths": {
+    "state_root": "E:\\microstructure\\runtime-state\\l2-production-like",
+    "dataset_root": "E:\\microstructure\\runtime-state\\l2-production-like",
+    "backtest_root": "E:\\microstructure\\factory-monorepo\\backtest",
+    "workstation_root": "E:\\microstructure\\factory-monorepo\\workstation",
+    "node_path": "E:\\microstructure\\.toolchains\\node22\\node-v22.23.2-win-x64\\node.exe",
+    "python_path": "E:\\microstructure\\_frozen\\python-envs\\d2-a80e55ee\\Scripts\\python.exe"
+  }
+}

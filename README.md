@@ -1,361 +1,148 @@
-# Secure Eval Wrapper
+# Microstructure Research Platform — Open Edition
 
-[![CI](https://github.com/Tcx086/secure-eval-wrapper/actions/workflows/ci.yml/badge.svg)](https://github.com/Tcx086/secure-eval-wrapper/actions/workflows/ci.yml)
+[中文快速开始](README.zh-CN.md)
 
-A public, auditable, and reproducible framework for building crypto trading systems without exposing private alpha, credentials, account data, or sensitive trade records.
+公开行情采集、校验、持久化、因果回放和可复现研究的基础设施。
+This edition evolves the `secure-eval-wrapper` public repository into the
+Microstructure research infrastructure. It contains no private strategy library,
+fitted trading models, credentials or real research datasets.
 
-The project is developed in explicit, auditable phases. Architecture, PostgreSQL foundations, public market data, public alpha, and standardized signals are complete. Deterministic simulated execution and event-driven backtesting are complete after local PostgreSQL 16 and independent GitHub Actions validation.
+## What you can run
 
-> **Current status:** Phases 0-7 are completed checkpoints. Phase 8A and the Phase 8B authenticated read-only proof implementation are independently audited and accepted. A public-data/synthetic-account Phase 8B shadow-assurance implementation candidate is pending independent audit; the optional real local authenticated proof has not been executed. Production submit/cancel and external production FIX remain disabled and unreachable.
+- Public trade feeds: Binance, OKX and Bybit BTC/ETH perpetuals; differentiated
+  Deribit option and Hyperliquid market-state feeds in the supplied trade profile.
+- Exact L2 capture for Binance, OKX and Bybit; sequence-aware reconstruction,
+  durable spool, Parquet persistence, checkpoints and bounded compaction.
+- Explicit data quality, immutable snapshots, hashes, duplicate/conflict handling
+  and causal replay. Missing data remains missing; unhealthy data is not silently repaired.
+- Generic research/factor/model interfaces, simulated execution and portfolio accounting.
+- Local read-only dashboard and optional advanced Linux service templates.
 
-## Why this project exists
+## Install
 
-Most trading repositories focus on strategy returns while leaving data quality, reproducibility, execution semantics, and operational safety underspecified. This project takes the opposite approach.
+Requirements: Python 3.11+ and **Node.js 22.23.2**, with npm. Install Node separately
+and confirm `node --version`. No database server or exchange account is needed
+for the offline example. Python dependencies include DuckDB and PyArrow.
 
-The main objectives are:
+From the repository root:
 
-- preserve a strict boundary between public infrastructure and private research;
-- make data lineage, IDs, hashes, validation decisions, and database writes auditable;
-- prevent lookahead, data contamination, silent fallback, and inconsistent backtests;
-- use one shared execution contract for future backtest, paper, and guarded live modes;
-- keep live trading disabled by default;
-- avoid unverifiable claims, fabricated data, and fake execution results.
-
-This repository is infrastructure-first. It is not presented as a profitable strategy, a signal service, or a ready-to-run trading bot.
-
-## System direction
-
-```text
-Public market endpoints
-        |
-        v
-Raw observations + source provenance
-        |
-        v
-Normalization + UTC enforcement
-        |
-        v
-Validation + accepted/rejected gate
-        |                 |
-        |                 +--> Quarantine + audit evidence
-        v
-Validated PostgreSQL datasets
-        |
-        +--> Cross-source reconciliation
-        |
-        v
-Public alpha library                 [Phase 3]
-        |
-        v
-Standardized signal generation       [Phase 4]
-        |
-        v
-Simulated execution + backtesting    [Phase 5]
-        |
-        v
-Monitoring + simulated FIX           [Phase 6]
-        |
-        v
-Paper/live                           [Future; disabled]
+```sh
+python -m venv .venv
 ```
 
-Signals are not fills. Phase 5 backtests create order intents, pass them through `SimulatedBroker`, receive fills, update cash and positions only from fills/funding, and only then calculate portfolio metrics.
+Activate it with `.venv\Scripts\Activate.ps1` in Windows PowerShell, or
+`source .venv/bin/activate` in Bash, then:
 
-## Implementation status
-
-| Phase | Scope | Status |
-|---|---|---|
-| 0 | Architecture, project controls, public/private boundary | Completed |
-| 1 | PostgreSQL infrastructure, migrations, repository interfaces | Completed |
-| 2 | Public market-data collection, validation, reconciliation, persistence | Completed |
-| 3 | Public Alpha Library | Completed; audit repair accepted |
-| 4 | Standardized Signal Generation | Completed; audit repair accepted |
-| 5 | Simulated Execution and Event-Driven Backtesting | Completed; PostgreSQL and CI validated |
-| 6 | Monitoring and strictly simulated FIX 4.4-compatible profile | Completed; first-independent-audit repairs accepted |
-| 7 | Paper Trading | Completed through fifth independent audit |
-| 8 | Guarded Live Execution | Phase 8A/proof accepted; shadow-assurance candidate pending audit; real proof unexecuted; production writes disabled |
-| 9 | Reporting and Public Delivery | Future |
-
-The authoritative progress records are:
-
-- [Simulated execution and backtesting](docs/SIMULATED_EXECUTION_AND_BACKTESTING.md)
-- [Monitoring and simulated FIX](docs/MONITORING_AND_SIMULATED_FIX.md)
-- [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md)
-- [Guarded live execution](docs/GUARDED_LIVE_EXECUTION.md)
-- [Phase 8B shadow assurance](docs/PHASE8B_SHADOW_ASSURANCE.md)
-- [`.project/implementation_status.json`](.project/implementation_status.json)
-
-Completed and planned work must remain synchronized between these two files.
-
-## Phase 2: implemented public data layer
-
-The current runtime framework supports the following public market data:
-
-| Provider component | OHLCV | Trades | Funding rates | Instruments |
-|---|---:|---:|---:|---:|
-| Binance Spot (`binance`) | Implemented | Implemented | Not applicable | Implemented |
-| Binance USD-M (`binance_usdm`) | Not implemented | Not implemented | Implemented | Implemented |
-| OKX V5 Public (`okx`) | Implemented | Implemented | Implemented | Implemented |
-| Bybit | Planned | Planned | Planned | Planned |
-| Coinbase | Planned | Planned | Unknown | Planned |
-
-Implemented controls include:
-
-- exact UTC handling and half-open windows `[start, end)`;
-- deterministic IDs and canonical SHA-256 hashes;
-- raw-observation provenance before normalization;
-- `Decimal`-based normalized records;
-- accepted/rejected validation gates;
-- deterministic quarantine decisions;
-- Binance and OKX OHLCV reconciliation;
-- typed pipelines for OHLCV, trades, funding rates, and instruments;
-- PostgreSQL-only authoritative persistence;
-- transaction boundaries with rollback on child-write failure;
-- idempotent retries with content-conflict detection;
-- immutable instrument metadata versions and drift detection;
-- explicit Spot, perpetual-swap, and dated-future identities;
-- grounded funding-interval evidence;
-- explicit `SKIPPED` outcomes when interval evidence is unavailable;
-- fixture-default command-line execution with network and persistence disabled by default.
-
-The implementation does **not** silently assume an eight-hour funding interval when the provider does not supply sufficient evidence.
-
-## Safety defaults
-
-The project is deliberately restrictive.
-
-- PostgreSQL is the only authoritative storage target.
-- SQLite is not an authoritative database or fallback.
-- Public-network collection is disabled unless explicitly enabled.
-- PostgreSQL persistence is independently disabled unless explicitly enabled.
-- Live trading is disabled and not implemented in the current phase.
-- No exchange credentials are required for the completed public-data workflow.
-- No private strategy code, private feature engineering, real account snapshots, or real trade logs belong in this repository.
-- Generated artifacts must be classified and redacted before public delivery.
-
-See [`AGENTS.md`](AGENTS.md) for repository-wide engineering rules.
-
-## Quick start
-
-### Requirements
-
-- Python 3.10 or newer;
-- Docker with Docker Compose for optional local PostgreSQL;
-- PowerShell for the included PostgreSQL helper;
-- `psycopg` or `psycopg2` only when Python-based PostgreSQL persistence is enabled.
-
-### Clone the repository
-
-```bash
-git clone https://github.com/Tcx086/secure-eval-wrapper.git
-cd secure-eval-wrapper
+```sh
+python -m pip install -r requirements.lock.txt
+python -m pip install -e "./backtest[dev]"
+npm ci --prefix runtime
+npm ci --prefix workstation
+npm run build --prefix runtime
+npm run build --prefix workstation
 ```
 
-### Run the complete offline fixture pipeline
+In PowerShell, use `npm.cmd` if your script execution policy blocks `npm.ps1`.
+The internal package name stays `microstructure-backtest` for import compatibility.
 
-This is the safest default. It uses classified synthetic public-safe fixtures, opens no exchange connection, and performs no database writes.
+## First run: fully offline
 
-```bash
-python open-core/scripts/run_public_market_data_pipeline.py
+```sh
+python demo.py --output ../microstructure-demo
 ```
 
-The summary reports provider status, normalized and accepted counts, validation outcomes, persistence state, and hash validity. It does not print full provider payloads or connection secrets.
+The destination must be new. The example creates 20 synthetic trades, validates
+and lands them as Parquet, checks idempotent retry, freezes and verifies a dataset
+snapshot, and replays facts using their availability times. `report.json` records
+the snapshot ID and checks. Running into another fresh directory produces the
+same report. Synthetic results are not evidence of trading performance.
 
-### Optional bounded public-network smoke mode
+To exercise the existing public factor graph and event-driven strategy simulator:
 
-Network access requires an explicit environment flag.
-
-PowerShell:
-
-```powershell
-$env:ENABLE_PUBLIC_NETWORK_SMOKE = "true"
-python open-core\scripts\run_public_market_data_pipeline.py --mode public-network
+```sh
+python -m backtest.factors.example --output ../microstructure-factor-demo
+python -m backtest.replay.example --output ../microstructure-backtest-demo
 ```
 
-Bash:
+These separate synthetic examples demonstrate factor availability, delayed
+inputs, cross-venue event decisions, simulated fills, fees and portfolio artifacts.
+They do not require private strategies or real market data.
 
-```bash
-ENABLE_PUBLIC_NETWORK_SMOKE=true \
-python open-core/scripts/run_public_market_data_pipeline.py --mode public-network
+## Public-network trade capture
+
+Choose an external writable data directory. The configuration generator discovers
+this checkout and the active Python interpreter; it does not start acquisition.
+
+```sh
+python configure.py --data-root ../microstructure-data --output local/trades.json
+node runtime/node_modules/tsx/dist/cli.mjs runtime/src/cli.ts foreground --config local/trades.json --duration-ms 60000
 ```
 
-Public-network mode does not automatically enable persistence.
+This second command connects to public exchanges and writes market data. Exchange
+availability and regional access vary. The supplied trade profile retains its
+50 GiB free-space safety floor. Capture duration is bounded to at most 24 hours.
+Ctrl+C requests graceful draining. The runtime reports failed workers and gaps.
+Successful process startup does not imply a certified dataset.
 
-## Phase 6 offline demos
+## L2 capture and automatic compaction
 
-Both commands are socket-free and database-free by default:
-
-```bash
-secure-eval-monitor
-secure-eval-fix-sim
+```sh
+python configure.py --profile l2 --data-root ../microstructure-data --output local/l2.json
+node runtime/node_modules/tsx/dist/cli.mjs runtime/src/cli.ts l2-capture --config local/l2.json --run-id demo-l2-001 --venue okx --symbol BTCUSDT --duration-ms 60000
 ```
 
-PostgreSQL persistence requires both `--persist` and `ENABLE_POSTGRES_PERSISTENCE=true`, plus explicit `POSTGRES_*` configuration. No SQLite or file fallback exists. The simulated FIX demo performs a buy fill followed by a valid inventory-closing sell and never opens external FIX connectivity.
-## Local PostgreSQL
+Use a fresh run ID each time. The profile retains a 30-second checkpoint cadence,
+bounded durable spool, and a five-minute compaction interval. A one-minute run
+does not demonstrate periodic compaction. Compaction preserves factual content
+and retires source parts only under its existing verified lifecycle. It is not
+a retention policy that deletes historical data by age.
 
-Create a local environment file and replace the example password:
+The existing L2 CLI uses exit code 2 for a non-FAIL readiness result and 1 for
+FAIL; inspect the JSON report. This explicitly does not certify sustained capture.
+Do not point either capture profile at an existing private production data tree.
 
-PowerShell:
+## Tests
 
-```powershell
-Copy-Item .env.example .env
+Recommended: activate the Python environment and run `python check.py`.
+On Windows use a short external temporary root, for example
+`python check.py --temp-root E:/ms-test`. Long paths are intentionally rejected
+by the production path-admission checks. Add `--full` for all Python research
+regressions. The runner selects the active Python interpreter for Node bridges.
+
+```sh
+python -m unittest test_configure test_demo -v
+python -m pytest backtest/tests -q
+npm test --prefix runtime
+npm test --prefix workstation
 ```
 
-Bash:
+For direct runtime tests, set `RUNTIME_TEST_PYTHON` to the absolute Python
+executable when the active interpreter is not available as `python` on PATH.
 
-```bash
-cp .env.example .env
+Some system qualification tests require Linux. The unit suite uses synthetic
+fixtures; host qualification and live connectivity are separate checks.
+
+## Layout and extension
+
+Start the local read-only collector dashboard with an explicit state directory:
+
+```sh
+node dashboard/collector-server.mjs --state-root ../microstructure-data/runtime-state
 ```
 
-Start PostgreSQL, apply migrations, and verify the catalog:
+Open http://127.0.0.1:8787. Absent data is reported as unavailable, not healthy.
+For existing research artifacts use `node dashboard/research-server.mjs
+--research-root <external-artifact-directory>` on port 8788.
 
-```powershell
-.\open-core\scripts\postgres_local.ps1 start
-.\open-core\scripts\postgres_local.ps1 apply
-.\open-core\scripts\postgres_local.ps1 verify
-```
+`workstation/` owns source acquisition; `runtime/` owns process lifecycle and
+durability; `backtest/discovery/data/` owns factual storage and readers.
+`backtest/replay/`, `factors/`, `alpha/`, `engine/` and `validation/` expose research
+and simulation machinery. Implement your strategy outside this repository and
+provide its registry explicitly to `python -m backtest.run --help`.
 
-The database binds to `127.0.0.1`, and local PostgreSQL state is stored under ignored runtime paths.
-
-To persist the fixture pipeline, both the environment gate and CLI flag are required:
-
-```powershell
-$env:ENABLE_POSTGRES_PERSISTENCE = "true"
-python open-core\scripts\run_public_market_data_pipeline.py --persist
-```
-
-There is no SQLite or file-database fallback.
-
-## Tests and static compilation
-
-PowerShell:
-
-```powershell
-$env:PYTHONPATH = "open-core\src"
-python -m unittest discover -s open-core\tests -p "test_*.py"
-python -m compileall open-core\src open-core\scripts open-core\tests
-```
-
-Bash:
-
-```bash
-PYTHONPATH=open-core/src python -m unittest discover -s open-core/tests -p "test_*.py"
-python -m compileall open-core/src open-core/scripts open-core/tests
-```
-
-The test suite is designed to run offline and includes deterministic hashing, normalization, validation, reconciliation, persistence, transaction, migration, socket-isolation, and security-boundary coverage.
-
-## Reproducibility and audit model
-
-The framework separates logical identity from collection-time provenance.
-
-Stable event hashes are based on provider identity and economic event content. Volatile fields such as collection run IDs, request timestamps, ingestion timestamps, endpoints, and request parameters remain available as provenance but do not alter the logical identity of the same market event.
-
-Persistent workflows use:
-
-- stable UUIDs and hashes;
-- source and dataset provenance;
-- validation-report identities;
-- migration file hashes;
-- PostgreSQL foreign keys and uniqueness constraints;
-- database-selected IDs propagated to child records;
-- explicit conflict errors when the same logical identity arrives with different content.
-
-This design is intended to make a run explainable without publishing private trading logic.
-
-## Public alpha-to-signal quick start
-
-Phases 3 and 4 are complete: the framework now includes a transparent, lookahead-safe public alpha registry and standardized research-signal pipeline over accepted Phase 2 records. Run the fully offline synthetic fixture from the repository root:
-
-```powershell
-python open-core\scripts\run_public_alpha_signal_pipeline.py
-```
-
-The run evaluates eleven public examples, then produces single-alpha and combined long/short/flat research signals. It opens no sockets and does not persist by default. See [Public Alpha Library](docs/PUBLIC_ALPHA_LIBRARY.md) and [Signal Generation](docs/SIGNAL_GENERATION.md).
-
-## Repository layout
-
-```text
-secure-eval-wrapper/
-|-- AGENTS.md                         repository-wide engineering controls
-|-- docs/                             architecture and implementation records
-|-- infra/                            local PostgreSQL infrastructure
-|-- open-core/
-|   |-- data/sample/                  classified public-safe fixtures
-|   |-- db/migrations/                ordered PostgreSQL migrations
-|   |-- scripts/                      fixture, migration, and verification CLIs
-|   |-- src/secure_eval_wrapper/
-|   |   |-- data_collection/          public provider adapters and contracts
-|   |   |-- data_validation/          validation, quarantine, reconciliation
-|   |   |-- data_pipeline/            provider-neutral orchestration
-|   |   |-- alpha/                    public point-in-time alpha research
-|   |   |-- signals/                  standardized research signals
-|   |   `-- storage/                  PostgreSQL repositories and mappings
-|   `-- tests/                        offline and persistence-boundary tests
-|-- security/                         baseline controls and threat model
-|-- delivery/                         public-safe or redacted artifacts
-`-- var/                              ignored local runtime state
-```
-
-Some earlier evaluation-wrapper components remain in the repository for compatibility and historical context. The current rebuild is governed by the phased architecture and status files above; old demo metrics must not be treated as current system validation.
-
-## Documentation
-
-- [Crypto Trading System Architecture](docs/ARCHITECTURE_CRYPTO_TRADING_SYSTEM.md)
-- [Data Collection and Validation](docs/DATA_COLLECTION_AND_VALIDATION.md)
-- [PostgreSQL Storage Design](docs/POSTGRESQL_STORAGE_DESIGN.md)
-- [Public Alpha Library](docs/PUBLIC_ALPHA_LIBRARY.md)
-- [Signal Generation](docs/SIGNAL_GENERATION.md)
-- [Execution and FIX-Style Monitoring](docs/EXECUTION_AND_FIX_MONITORING.md)
-- [Safe Paper Trading](docs/SAFE_PAPER_TRADING.md)
-- [Live Trading Safety](docs/LIVE_TRADING_SAFETY.md)
-- [Guarded Live Execution](docs/GUARDED_LIVE_EXECUTION.md)
-- [Local Data Governance](docs/LOCAL_DATA_GOVERNANCE.md)
-- [Folder Structure](docs/FOLDER_STRUCTURE.md)
-- [Implementation Status](docs/IMPLEMENTATION_STATUS.md)
-
-## Public/private boundary
-
-Public repository content may include:
-
-- framework contracts and orchestration;
-- public endpoint adapters;
-- transparent educational alpha examples;
-- synthetic or public-safe fixture data;
-- simulated execution and monitoring examples;
-- aggregate metrics and redacted manifests.
-
-The following must remain private and outside Git:
-
-- proprietary alpha and private feature engineering;
-- exchange credentials and signing material;
-- real account or balance snapshots;
-- real trade logs and raw private exports;
-- local database contents;
-- partner-specific confidential material.
-
-The intended principle is simple: **make the infrastructure inspectable without publishing the edge.**
-
-## Roadmap
-
-Phases 3 and 4 are complete and auditable: public alphas produce continuous point-in-time `AlphaValue` records, and standardized signals apply deterministic ranking, thresholding, combination, conflict, and confidence rules with PostgreSQL lineage.
-
-Phase 5 simulated execution and backtesting is complete through its fourth independent audit. Phase 6 monitoring and the strictly simulated FIX API are complete. Phase 7 safe paper trading is complete through its fifth independent audit. Phase 8A is an accepted PostgreSQL-authoritative guarded-live dry-run/read-only foundation. The Phase 8B explicit authenticated read-only proof implementation is independently audited and accepted, while its optional real local authenticated proof has not yet been executed; production order and cancellation transport remains unconditionally disabled.
-
-## Disclaimer
-
-This repository is for software architecture, data engineering, testing, and research infrastructure. It does not provide investment advice, does not guarantee trading performance, and should not be connected to real capital without independent review and the future guarded execution controls described in the roadmap.
-
-## Phase 6 monitoring and simulated FIX
-
-The public framework includes deterministic point-in-time monitoring and a strictly simulated, in-process FIX 4.4-compatible subset. Run `secure-eval-monitor` or `secure-eval-fix-sim` after installing `open-core`. Both demos are synthetic, socket-free, and persistence-free by default. See [Monitoring and Simulated FIX](docs/MONITORING_AND_SIMULATED_FIX.md). No production-write broker or external production FIX connection is implemented.
-
-## Phase 7 safe paper trading
-
-`secure-eval-paper-internal` runs the complete deterministic, socket-free paper lifecycle with acknowledgement, partial fills, cancellation, timeout recovery, reconciliation, and kill handling. External OKX demo support is separately gated and uses only the immutable official-demo route/header contract. See [Safe Paper Trading](docs/SAFE_PAPER_TRADING.md). Paper authority remains separate from Phase 8 live records.
-
-## Phase 8 guarded live dry-run and authenticated read-only proof
-
-`secure-eval-live-dry-run`, `secure-eval-live-status`, `secure-eval-live-reconcile`, and `secure-eval-live-kill` remain safe, write-free commands. `secure-eval-live-preflight` is socket-free without its explicit Phase 8B network flag; with every reviewed configuration, identity, fingerprint, credential-source, PostgreSQL, and CI gate satisfied, it can issue only the exact six catalogued OKX GETs and persist a public-safe proof. No Phase 8 command calls production submit or cancel. See [Guarded Live Execution](docs/GUARDED_LIVE_EXECUTION.md).
-
-`secure-eval-live-shadow` is a separate, permanently hypothetical assurance path. Its default fixture mode evaluates deterministic synthetic accounts and replayable public-market fixtures through the shared guarded-live preflight, approval, manifest, risk, reservation, and PostgreSQL audit contracts. Public-network mode is explicit, bounded, unauthenticated, and limited to exactly two OKX BTC-USDT Spot public GETs. The production source always constructs its own sealed `UrlLibHttpTransport`; offline fake transports remain confined to a `fixture_protocol_test` request-contract harness and cannot create public-network authority. Source-instance-bound provenance is persisted inside the decision/summary hash chain. One canonical validator rechecks every existing, replayed, loaded, or inspected bundle and fails closed on committed-row tampering without repair. Verifier v4 executes the seven distinct concurrency semantics rather than repeating one idempotency pattern. Persistent runs accept only literal loopback and disposable `secure_eval_phase8b_shadow_<suffix>` PostgreSQL 16 targets, with libpq-managed authentication and no password CLI argument. The checked public artifact reports both PostgreSQL verification and public smoke as not executed and remains pending independent audit. The shadow dependency graph has no production broker, submit, cancel, credentials, authenticated endpoints, or operator-database authority. See [Phase 8B Shadow Assurance](docs/PHASE8B_SHADOW_ASSURANCE.md).
+See [public boundary](docs/PUBLIC_BOUNDARY.md), [operations](docs/OPERATIONS.md)
+and [implementation status](docs/IMPLEMENTATION_STATUS.md). The
+[migration guide](docs/MIGRATION.md) describes compatibility and the preserved
+legacy baseline. Existing public
+wrapper history remains in Git; its PostgreSQL/paper/live roadmap is superseded
+by this research-only edition. No live order submission is provided.

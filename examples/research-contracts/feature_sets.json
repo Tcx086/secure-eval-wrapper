@@ -1,0 +1,45 @@
+{
+  "classification": [
+    "EXAMPLE_ONLY",
+    "SYNTHETIC_ONLY",
+    "NON_EVIDENTIARY"
+  ],
+  "specification": {
+    "feature_set_id": "feature-set:6171b5cc7e445f29636719339181554ac0e8cb60faf5279c5a7093ccef61b371",
+    "features": [
+      {
+        "availability_rule": "available after every input in the closed window is available",
+        "calculation": "current / value_at_window_start - 1, using exact decimal inputs",
+        "description": "Relative open-interest change over a closed five-minute window.",
+        "family": "open-interest-change",
+        "feature_id": "feature:536c800337318624cc610bfb83af19f05330e83f34d5148f612f5803367064f4",
+        "inputs": [
+          {
+            "fields": [
+              "open_interest"
+            ],
+            "source": "venue-open-interest"
+          }
+        ],
+        "lookback": "5 minutes ending at evaluation_time",
+        "missing_data_policy": "missing if either endpoint is unavailable",
+        "name": "SYNTHETIC_ONLY input",
+        "normalization_policy": "none",
+        "schema_version": 1,
+        "version": "1.0.0"
+      }
+    ],
+    "implementations": [
+      {
+        "code_reference": "synthetic:test-only",
+        "implementation_id": "feature-implementation:beac8873eec619bccce4db1c85dba693284d98da18db7a6bb4e50d4724d41dcd",
+        "name": "SYNTHETIC_ONLY",
+        "version": "v1"
+      }
+    ],
+    "name": "EXAMPLE_ONLY",
+    "normalization_policy": "AS_REGISTERED",
+    "schema_version": 1,
+    "version": "v1"
+  }
+}

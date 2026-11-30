@@ -1,0 +1,31 @@
+{
+  "classification": [
+    "EXAMPLE_ONLY",
+    "SYNTHETIC_ONLY",
+    "NON_EVIDENTIARY"
+  ],
+  "specification": {
+    "family": "rule-based-predictor",
+    "feature_set_id": "feature-set:6171b5cc7e445f29636719339181554ac0e8cb60faf5279c5a7093ccef61b371",
+    "hyperparameters": {},
+    "model_spec_id": "model-spec:161e28650e1444cecc916b0d13ac0455c25b91ab0196d66fecd511202e9ad0d4",
+    "outcome": {
+      "alignment_rule": "FIRST_AT_OR_AFTER",
+      "clock": "AVAILABLE_TIME",
+      "contract_version": "OUTCOME_CONTRACT_V2",
+      "horizon_seconds": 60,
+      "maximum_alignment_gap_seconds": 5,
+      "minimum_observations": 1,
+      "missing_policy": "RECORD_MISSING",
+      "outcome_type": "FORWARD_SIMPLE_RETURN",
+      "price_source": "TRADE_PRICE",
+      "sampling_interval_seconds": null
+    },
+    "random_seed": 7,
+    "schema_version": 1,
+    "training_policy": {
+      "fit": "SYNTHETIC_ONLY; chronological; no fitting performed"
+    },
+    "version": "v1"
+  }
+}

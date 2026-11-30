@@ -1,0 +1,511 @@
+--- a/guard.py
++++ b/guard.py
+@@ -1,5 +1,6 @@
+ """One-shot Canary guard. No market imports, credentials, or hardware writes."""
+ import datetime
++import errno
+ import json
+ import os
+ from pathlib import Path
+@@ -174,18 +175,67 @@
+         event(config,'COLLECTOR_PERFORMANCE',unavailable=type(error).__name__)
+
+
++
++def cooldown_summary(rows, start, clean, monitoring_end):
++    kind='TEMPERATURE_READING' if any(r['event']=='TEMPERATURE_READING' for r in rows) else 'SAMPLE'
++    readings=[dict(monotonic=r['monotonic'],at=r['at'],c=max(r['cpu_c'].values()))
++              for r in rows if r['event']==kind and start<=r['monotonic']<=monitoring_end]
++    run=[r for r in readings if clean is not None and r['monotonic']<=clean]
++    if not run:
++        return dict(status='UNAVAILABLE',reason='NO_RUN_OR_CLEAN_BOUNDARY')
++    peak=max(r['c'] for r in readings)
++    # Latest occurrence avoids reporting recovery followed by another equal peak.
++    top=next(r for r in reversed(readings) if r['c']==peak)
++    after=[r for r in readings if r['monotonic']>=top['monotonic']]
++    if any(b['monotonic']-a['monotonic']>2.5 for a,b in zip(after,after[1:])):
++        return dict(status='UNAVAILABLE',reason='THERMAL_OBSERVATION_GAP',peak_c=peak,peak_at=top['at'])
++    result=dict(status='OBSERVED',peak_scope='CAPTURE_THROUGH_POST_CLEANUP_OBSERVATION',peak_c=peak,peak_at=top['at'],peak_monotonic=top['monotonic'],
++                observation_after_peak_seconds=monitoring_end-top['monotonic'],
++                post_cleanup_observation_seconds=max(0,monitoring_end-clean),sampling_seconds=.2 if kind=='TEMPERATURE_READING' else 1,
++                threshold_purpose='OBSERVATION_ONLY_NO_THERMAL_POLICY_CHANGE',drops={})
++    for drop in (5,10):
++        target=peak-drop
++        crossing=next((r for r in after if r['c']<=target),None)
++        # Sustained recovery requires every sampled reading to remain below for >=5s.
++        sustained=None; beginning=None
++        for r in after:
++            if r['c']>target: beginning=None
++            else:
++                if beginning is None: beginning=r
++                if r['monotonic']-beginning['monotonic']>=5:
++                    sustained=beginning; break
++        result['drops'][str(drop)]=dict(target_c=target,
++            first_crossing_seconds=None if crossing is None else crossing['monotonic']-top['monotonic'],
++            sustained_5s_start_seconds=None if sustained is None else sustained['monotonic']-top['monotonic'],
++            status='REACHED' if sustained else 'NOT_REACHED_WITHIN_OBSERVATION')
++    return result
++
++def cgroup_pids(group):
++    pids=set()
++    for path in group.rglob('cgroup.procs'):
++        try:
++            pids.update(map(int,path.read_text().split()))
++        except OSError as error:
++            # A removed cgroup can return ENODEV through an already-open file.
++            # Only tolerate a confirmed disappearing path; other failures abort.
++            if error.errno not in (errno.ENOENT,errno.ENODEV) or path.exists():
++                raise
++    return pids
++
++
+ def main(config):
+     group=Path('/sys/fs/cgroup/system.slice')/config['target']
+     monitor=Telemetry(config)
+     event(config,'SENSOR_TOPOLOGY',topology=monitor.topology,critical_stale_seconds=2.5)
+-    first_seen=None; ready=False; next_sample=0.; previous_pids=set()
+-    warning_start=None; warning_seconds=0.; last_loop=time.monotonic(); deadline_sent=False; high_start=None; peak=0
++    first_seen=None; ready=False; next_sample=0.; previous_pids=set(); clean_at=None; window=None
++    warning_start=None; warning_seconds=0.; last_loop=time.monotonic(); deadline_sent=False; hard_sent=False; high_start=None; peak=0
+     while True:
+         now=time.monotonic()
+         if now-last_loop>2.5:
+             raise RuntimeError('TEMPERATURE_TELEMETRY_STALE')
+         last_loop=now
+         thermal=monitor.temperatures()
++        event(config,'TEMPERATURE_READING',cpu_c=thermal['cpu_c'])
+         hot=max(thermal['cpu_c'].values())>=90
+         if hot and warning_start is None:
+             warning_start=now; event(config,'WARNING_START',**thermal)
+@@ -203,16 +253,26 @@
+             event(config,'HOT95_END',duration_seconds=now-high_start,**thermal); high_start=None
+         pids=set()
+         if group.exists():
+-            try:
+-                for path in group.rglob('cgroup.procs'):
+-                    pids.update(map(int,path.read_text().split()))
+-            except FileNotFoundError:
+-                pass
++            pids=cgroup_pids(group)
+         if pids and first_seen is None:
+             first_seen=now; event(config,'TARGET_FIRST_SEEN',pids=sorted(pids))
+-        if first_seen is not None and now-first_seen>=config['duration_seconds'] and not deadline_sent and not config.get('test_systemd_deadline_only'):
++        if config.get('capture_window') and window is None and Path(config['capture_window']).exists():
++            window=json.loads(Path(config['capture_window']).read_text())
++            if window['duration_ms'] != config['duration_seconds']*1000 or window['target'] != config['target']:
++                raise RuntimeError('CAPTURE_WINDOW_MISMATCH')
++            event(config,'CAPTURE_WINDOW',**window)
++        capture_end=window['deadline_monotonic'] if window else (first_seen+config['duration_seconds'] if first_seen is not None else None)
++        if capture_end is not None and now>=capture_end and not deadline_sent and not config.get('test_systemd_deadline_only'):
++            if config.get('capture_window') and window is None:
++                raise RuntimeError('CAPTURE_WINDOW_MISSING')
++            stopped=subprocess.run(['systemctl','kill','--kill-whom=main','--signal='+('SIGUSR2' if window else 'SIGTERM'),config['target']],timeout=.5)
++            if stopped.returncode and subprocess.check_output(['systemctl','show',config['target'],'-p','MainPID','--value'],text=True,timeout=.5).strip()!='0':
++                stopped.check_returncode()
++            event(config,'GUARD_DEADLINE', action=('PLANNED_CAPTURE_DEADLINE' if window else 'OWNER_TERM_GRACEFUL_DRAIN') if not stopped.returncode else 'OWNER_ALREADY_EXITED'); deadline_sent=True
++        if first_seen is not None and now>=min(first_seen, window['start_monotonic'] if window else first_seen)+config['duration_seconds']+config['shutdown_seconds']+30 and not config.get('test_systemd_deadline_only'):
+             kill_group(config)
+-            event(config,'GUARD_DEADLINE', action='INDEPENDENT_CAPTURE_CGROUP_KILL'); deadline_sent=True
++            if not hard_sent:
++                event(config,'GUARD_HARD_DEADLINE', action='FINAL_LIFECYCLE_CGROUP_KILL'); hard_sent=True
+         if now>=next_sample:
+             sample=monitor.sample(thermal)
+             event(config,'SAMPLE',**sample,warning_seconds=warning_seconds+(now-warning_start if warning_start is not None else 0))
+@@ -224,8 +284,17 @@
+                 event(config,'READY',pid=os.getpid(),cgroup=Path('/proc/self/cgroup').read_text().strip())
+                 notify('READY=1\nWATCHDOG=1'); ready=True
+         if first_seen is not None and not group.exists():
+-            event(config,'TARGET_CLEAN',warning_seconds=warning_seconds+(now-warning_start if warning_start is not None else 0))
+-            return
++            # The cgroup can vanish before systemd starts ExecStopPost.
++            state=dict(x.split('=',1) for x in subprocess.check_output(['systemctl','show',config['target'],'-p','MainPID,ControlPID,ActiveState'],text=True,timeout=.5).splitlines())
++            if state['MainPID']==state['ControlPID']=='0' and state['ActiveState'] in ('inactive','failed'):
++                if clean_at is None:
++                    clean_at=now
++                    event(config,'TARGET_CLEAN',warning_seconds=warning_seconds+(now-warning_start if warning_start is not None else 0))
++                if now-clean_at>=config.get('cooldown_seconds',0):
++                    event(config,'COOLDOWN_COMPLETE',observed_seconds=now-clean_at)
++                    return
++        elif clean_at is not None and pids:
++            raise RuntimeError('TARGET_REAPPEARED_DURING_COOLDOWN')
+         if ready:
+             notify('WATCHDOG=1')
+         time.sleep(.2)
+@@ -246,10 +315,24 @@
+         assert approval.read_text().strip() == cfg['target']
+         with (Path(cfg['evidence']) / 'STARTED-ONCE').open('x') as marker:
+             marker.write(datetime.datetime.now(datetime.timezone.utc).isoformat() + '\n')
++        if cfg.get('capture_window'):
++            c=json.loads(Path(cfg['collector_config']).read_text())
++            start=time.monotonic(); epoch=time.time()
++            window=dict(run_id=c['run_id'],target=cfg['target'],duration_ms=c['duration_ms'],
++                        start_monotonic=start,deadline_monotonic=start+c['duration_ms']/1000,
++                        deadline_ms=int(epoch*1000)+c['duration_ms'],
++                        boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
++            with Path(cfg['capture_window']).open('x') as out:
++                out.write(json.dumps(window)+'\n')
++                out.flush(); os.fsync(out.fileno()); os.fchmod(out.fileno(),0o444)
+         event(cfg, 'ONE_SHOT_CLAIMED')
+     elif sys.argv[1] == 'record':
+         event(cfg, 'STOP_POST_STARTED')
+-        finalizer = 'DEFERRED_TO_POST_STOP_REPORT' if cfg.get('collector_config') else None
++        finalizer = 0 if cfg.get('collector_config') else None
++        if finalizer is not None:
++            # systemd skips this command if the preceding native finalizer failed.
++            with (Path(cfg['evidence'])/'finalizer.json').open('x') as out:
++                out.write(json.dumps(dict(returncode=0, classification='NATIVE_EXEC_STOP_POST_COMPLETED'))+'\n')
+         if cfg.get('test_cleanup_stall'):
+             time.sleep(30)
+         event(cfg, 'COLLECTOR_STOP_POST', service_result=os.environ.get('SERVICE_RESULT'),
+--- a/prepare.py
++++ b/prepare.py
+@@ -11,7 +11,8 @@
+ import uuid
+
+ HERE = Path(__file__).resolve().parent
+-SHA = '011bc75027fe7550370e6e3bf13ba884c71ab969'
++SHA = os.environ['CANARY_RELEASE_SHA']
++assert len(SHA) == 40 and set(SHA) <= set('0123456789abcdef')
+ REPO = '/opt/microstructure-candidates/' + SHA
+
+
+@@ -33,10 +34,16 @@
+     guard = name + '-guard.service'
+     guard_config = base / (name + '-guard.json')
+     unit_root = Path('/run/systemd/system')
+-    duration = config.get('duration_seconds', 60 if dummy else 600)
++    duration = config.get('duration_seconds', 60 if dummy else 120)
++    grace = 1 if dummy else 120
++    lifecycle = duration + grace + 30
+     power = json.loads((base/'power-baseline.json').read_text())
+     cfg = dict(target=target, evidence=str(evidence), repo=REPO, power_baseline=power, **config)
+     cfg['duration_seconds'] = duration
++    cfg['shutdown_seconds'] = grace
++    cfg['cooldown_seconds'] = 0 if dummy else 30
++    if not dummy:
++        cfg['capture_window'] = str(base / 'capture-window.json')
+     cfg['temperature_policy'] = 'MONITOR_ONLY_NO_SOFTWARE_TEMPERATURE_CUTOFF'
+     write(guard_config, cfg)
+     write(unit_root / guard, f'''[Unit]
+@@ -50,7 +57,7 @@
+ WatchdogSignal=SIGKILL
+ TimeoutStartSec=5s
+ TimeoutStopSec=2s
+-RuntimeMaxSec={duration+60}s
++RuntimeMaxSec={lifecycle+60}s
+ Restart=no
+ KillMode=control-group
+ KillSignal=SIGKILL
+@@ -68,18 +75,21 @@
+         condition = ''
+         env = ''
+         claim = ''
++        finalize = ''
+     else:
+         collector = json.loads(Path(config['collector_config']).read_text())
+-        start = f'/opt/microstructure-venvs/011bc75027fe7550370e6e3bf13ba884c71ab969/bin/python -B {REPO}/runtime/scripts/linux_collector.py run --config {config["collector_config"]}'
++        start = f'{collector["python"]} -B {REPO}/runtime/scripts/linux_collector.py run --config {config["collector_config"]}'
+         writable = ' '.join(collector[k] for k in ('runtime_root', 'temporary_root', 'factual_root', 'staging_root', 'dataset_root')) + ' ' + str(evidence)
+         condition = f'ConditionPathExists={base}/EXPLICIT-LIVE-APPROVAL\n'
+-        env = f'Environment=GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0={REPO} MICROSTRUCTURE_ROLE=COLLECTOR PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 TSX_DISABLE_CACHE=1 GIT_OPTIONAL_LOCKS=0 COLLECTOR_CONFIG={config["collector_config"]}\n'
++        env = f'Environment=GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0={REPO} MICROSTRUCTURE_ROLE=COLLECTOR PYTHONDONTWRITEBYTECODE=1 PYTHONNOUSERSITE=1 TSX_DISABLE_CACHE=1 GIT_OPTIONAL_LOCKS=0 COLLECTOR_CONFIG={config["collector_config"]} MICROSTRUCTURE_CANARY_WINDOW={base}/capture-window.json\n'
+         claim = f'ExecStartPre=+/usr/bin/python3 -B {base}/guard.py claim {guard_config}\n'
++        finalize = f'ExecStopPost={collector["python"]} -B {REPO}/runtime/scripts/linux_collector.py finalize --config {config["collector_config"]}\n'
+     isolated = json.loads((base/'collector.json').read_text())
+     hot = Path(isolated['hot_root'])
+     blocked = [str(p) for p in hot.iterdir() if p.name != 'canaries']
+     blocked += [str(p) for p in (hot/'canaries').iterdir() if p.name != isolated['run_id']]
+     writable = ' '.join(p for p in writable.split() if not Path(p).is_relative_to(hot)) + ' ' + str(hot)
++    if not dummy: writable += ' ' + str(base)
+     inaccessible = ' '.join(blocked)
+     write(unit_root / target, f'''[Unit]
+ Description=One-shot bounded Collector Canary {name}
+@@ -95,9 +105,8 @@
+ {env}{claim}ExecStart={start}
+ StandardOutput=append:{evidence}/collector.stdout.log
+ StandardError=append:{evidence}/collector.stderr.log
+-ExecStop=-+/usr/bin/python3 -B {base}/guard.py kill {guard_config}
+-ExecStopPost=+/usr/bin/python3 -B {base}/guard.py record {guard_config}
+-RuntimeMaxSec={duration}s
++{finalize}ExecStopPost=+/usr/bin/python3 -B {base}/guard.py record {guard_config}
++RuntimeMaxSec={lifecycle+5}s
+ RuntimeRandomizedExtraSec=0
+ TimeoutStartSec=5s
+ TimeoutStopSec=150s
+@@ -130,7 +139,7 @@
+     assert os.geteuid() == 0
+     state = subprocess.check_output(['systemctl', 'show', 'microstructure-collector.service', '-p', 'MainPID,ControlPID,ActiveState,UnitFileState'], text=True)
+     assert all(x in state.splitlines() for x in ('MainPID=0', 'ControlPID=0', 'ActiveState=inactive', 'UnitFileState=disabled'))
+-    run_id = 'canary10m-011bc750-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
++    run_id = 'canary2m-' + SHA[:8] + '-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
+     base = Path('/run') / run_id
+     local = Path('/var/lib/microstructure-canaries') / run_id
+     hot = Path('/srv/microstructure/hot/canaries') / run_id
+@@ -143,7 +152,7 @@
+     gid = grp.getgrnam('microstructure').gr_gid
+     readers = grp.getgrnam('microstructure-readers').gr_gid
+     collector = json.loads(Path('/etc/microstructure/collector.json').read_text())
+-    collector.update(run_id=run_id, duration_ms=600000, shutdown_seconds=120,
++    collector.update(run_id=run_id, duration_ms=120000, shutdown_seconds=120,
+                      service_unit=run_id+'.service', expected_commit=SHA, producer_barrier_schema="v2-producer-barrier-v2",
+                      runtime_root=str(local/'runtime'), temporary_root=str(local/'tmp'),
+                      factual_root=str(hot/'factual'), staging_root=str(hot/'staging'), dataset_root=str(hot/'published'))
+--- a/launch-monitor.py
++++ b/launch-monitor.py
+@@ -1,4 +1,4 @@
+-"""Start one approved isolated ten-minute capture and supervise it to cleanup."""
++"""Start one approved isolated two-minute capture and supervise it to cleanup."""
+ import datetime,hashlib,json,os,shutil,subprocess,time
+ from pathlib import Path
+ from prepare import HERE,production_snapshot,write
+@@ -8,10 +8,10 @@
+ assert production_snapshot()==info['production_before']
+ assert json.loads((HERE/'preflight-result.json').read_text())['result']=='PASS'
+ assert json.loads((HERE/'deadline-validation.json').read_text())['result']=='PASS'
+-assert config['duration_ms']==600000 and guard_cfg['duration_seconds']==600
++assert config['duration_ms']==120000 and config['shutdown_seconds']==120 and guard_cfg['duration_seconds']==120
+ assert guard_cfg['temperature_policy']=='MONITOR_ONLY_NO_SOFTWARE_TEMPERATURE_CUTOFF'
+ assert (base/'guard.py').read_bytes()==(HERE/'guard.py').read_bytes()
+-state=props(info['target']);assert state['RuntimeMaxUSec']=='10min' and state['Restart']=='no'
++state=props(info['target']);assert state['RuntimeMaxUSec']=='4min 35s' and state['Restart']=='no'
+ assert not (ev/'STARTED-ONCE').exists()
+ root=Path(config['factual_root'])/config['run_id'];assert not root.exists()
+ assert props('microstructure-collector.service')['UnitFileState']=='disabled'
+@@ -23,17 +23,17 @@
+ subprocess.run(['systemctl','start',info['guard']],check=True,timeout=8)
+ g=props(info['guard']);assert g['ActiveState']=='active' and g['WatchdogUSec']=='2s'
+ write(base/'EXPLICIT-LIVE-APPROVAL',info['target']+'\n')
+-write(ev/'AUTHORIZATION.json',dict(at=datetime.datetime.now(datetime.timezone.utc).isoformat(),text='User explicitly requested one supervised ten-minute live Collector Canary; latest instruction removes software temperature cutoffs and requires temperature monitoring only. Hardware protection and automatic fan control remain enabled. No power/fan tuning or follow-on collection.',source_sha=config['expected_commit'],maximum_capture_seconds=600,temperature_policy='MONITOR_ONLY'))
++write(ev/'AUTHORIZATION.json',dict(at=datetime.datetime.now(datetime.timezone.utc).isoformat(),text='Operator explicitly approved one supervised two-minute live Collector Canary. The existing temperature policy, hardware protection and automatic fan control remain unchanged. No power, fan or thermal-threshold tuning or follow-on collection.',source_sha=config['expected_commit'],maximum_capture_seconds=120,temperature_policy='MONITOR_ONLY'))
+ try:
+  subprocess.run(['systemctl','start',info['target']],check=True,timeout=10)
+  state=props(info['target']);assert state['ActiveState']=='active' and int(state['MainPID'])>0,state
+  start=int(state['ExecMainStartTimestampMonotonic'])/1e6
+- receipt=dict(result='STARTED',run_id=info['run_id'],target=info['target'],guard=info['guard'],source_sha=config['expected_commit'],temperature_policy='MONITOR_ONLY',independent_capture_deadline_seconds=600,systemd_runtime_seconds=600,started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),started_monotonic=start,evidence=str(ev))
++ receipt=dict(result='STARTED',run_id=info['run_id'],target=info['target'],guard=info['guard'],source_sha=config['expected_commit'],temperature_policy='MONITOR_ONLY',independent_capture_deadline_seconds=120,graceful_drain_seconds=120,hard_lifecycle_seconds=270,systemd_runtime_seconds=275,started_utc=datetime.datetime.now(datetime.timezone.utc).isoformat(),started_monotonic=start,evidence=str(ev))
+  write(HERE/'launch-receipt.json',receipt);write(ev/'launch-receipt.json',receipt)
+  print(json.dumps(receipt),flush=True)
+  previous_print=0;ever_pids={};last_values={}
+  with (ev/'native-snapshots.jsonl').open('x') as log:
+-  while time.monotonic()-start<770:
++  while time.monotonic()-start<280:
+    state=props(info['target']);g=props(info['guard'])
+    if state['MainPID']=='0' and state['ControlPID']=='0' and state['ActiveState'] in ('inactive','failed'):break
+    assert g['ActiveState']=='active' and g['WatchdogUSec']=='2s','INDEPENDENT_SUPERVISION_LOST'
+@@ -63,12 +63,24 @@
+  write(ev/'worker-inventory.json',ever_pids)
+  write(ev/'last-native-snapshot.json',last_values)
+ finally:
+- # Capture has either finished or a supervision assertion failed; no retry is allowed.
+- subprocess.run(['systemctl','stop',info['target'],info['guard']],check=True,timeout=160)
+- if (base/'EXPLICIT-LIVE-APPROVAL').exists():(base/'EXPLICIT-LIVE-APPROVAL').unlink()
+- state=props(info['target']);g=props(info['guard']);p=props('microstructure-collector.service')
+- assert state['MainPID']==state['ControlPID']==g['MainPID']==g['ControlPID']=='0'
+- assert not state['ControlGroup'] and not g['ControlGroup']
+- assert p['ActiveState']=='inactive' and p['UnitFileState']=='disabled' and production_snapshot()==info['production_before']
+- write(ev/'cleanup.json',dict(result='PASS',target=state,guard=g,production=p,production_unchanged=True,approval_marker_removed=True))
+- print(json.dumps({'result':'CAPTURE_STOPPED_CLEAN','state':state}),flush=True)
++ try:
++  # Capture has either finished or a supervision assertion failed; no retry is allowed.
++  subprocess.run(['systemctl','stop',info['target']],check=True,timeout=160)
++  state=props(info['target'])
++  assert state['MainPID']==state['ControlPID']=='0' and not state['ControlGroup']
++  cooldown_end=time.monotonic()+guard_cfg.get('cooldown_seconds',0)+5
++  while props(info['guard'])['ActiveState']=='active' and time.monotonic()<cooldown_end:
++   time.sleep(.2)
++  cooldown_state=props(info['guard'])
++  assert cooldown_state['ActiveState']=='inactive' and cooldown_state['Result']=='success','COOLDOWN_SUPERVISION_FAILED'
++  subprocess.run(['systemctl','stop',info['guard']],check=True,timeout=5)
++  if (base/'EXPLICIT-LIVE-APPROVAL').exists():(base/'EXPLICIT-LIVE-APPROVAL').unlink()
++  state=props(info['target']);g=props(info['guard']);p=props('microstructure-collector.service')
++  assert state['MainPID']==state['ControlPID']==g['MainPID']==g['ControlPID']=='0'
++  assert not state['ControlGroup'] and not g['ControlGroup']
++  assert p['ActiveState']=='inactive' and p['UnitFileState']=='disabled' and production_snapshot()==info['production_before']
++  write(ev/'cleanup.json',dict(result='PASS',target=state,guard=g,production=p,production_unchanged=True,approval_marker_removed=True))
++  print(json.dumps({'result':'CAPTURE_STOPPED_CLEAN','state':state}),flush=True)
++ except BaseException as error:
++  if not (ev/'cleanup.json').exists():write(ev/'cleanup.json',dict(result='FAIL',classification='CLEANUP_FAILED',error=str(error)))
++  raise
+--- a/preflight.py
++++ b/preflight.py
+@@ -24,7 +24,7 @@
+     # Same service isolation and guard; only operation is changed to native preflight.
+     u=units(base,info['run_id']+'-preflight-'+suffix,evidence,dict(dummy_root=str(evidence)),dummy=True)
+     live=(Path('/run/systemd/system')/info['target']).read_text()
+-    lines=[line for line in live.splitlines() if not line.startswith(('ConditionPathExists=','ExecStartPre=','ExecStop='))]
++    lines=[line for line in live.splitlines() if not line.startswith(('ConditionPathExists=','ExecStartPre=','ExecStop=')) and 'linux_collector.py finalize --config' not in line]
+     text='\n'.join(lines)+'\n'
+     text=text.replace(info['guard'],u['guard']).replace(info['guard_config'],u['guard_config'])
+     text=text.replace('linux_collector.py run --config','linux_collector.py preflight --config')
+@@ -53,7 +53,7 @@
+     assert production['ActiveState']=='inactive' and production['UnitFileState']=='disabled'
+     assert live_state['ActiveState']=='inactive' and guard_state['ActiveState']=='inactive'
+     assert live_state['MainPID']==live_state['ControlPID']==guard_state['MainPID']==guard_state['ControlPID']=='0'
+-    assert live_state['RuntimeMaxUSec']=='10min' and live_state['TimeoutStopUSec']=='2min 30s'
++    assert live_state['RuntimeMaxUSec']=='4min 35s' and live_state['TimeoutStopUSec']=='2min 30s'
+     assert live_state['Restart']=='no'
+     # systemd reports effective WatchdogUSec=infinity before the first start.
+     # Require the exact configured interval here; launch must also check the
+--- a/check-deadline.py
++++ b/check-deadline.py
+@@ -11,24 +11,24 @@
+  ev=root/'evidence';ev.mkdir(mode=0o755);dummy=root/'dummy';dummy.mkdir(mode=0o700);os.chown(dummy,pwd.getpwnam('microstructure').pw_uid,grp.getgrnam('microstructure').gr_gid)
+  u=units(base,info['run_id']+'-proof-'+mode,ev,dict(dummy_root=str(dummy),duration_seconds=6,test_systemd_deadline_only=mode=='systemd'),dummy=True)
+  path=Path('/run/systemd/system')/u['target']
+- if mode=='guard':path.write_text(path.read_text().replace('RuntimeMaxSec=6s','RuntimeMaxSec=30s'))
++ if mode=='guard':path.write_text(path.read_text().replace('RuntimeMaxSec=42s','RuntimeMaxSec=60s'))
+  subprocess.run(['systemctl','daemon-reload'],check=True)
+  try:
+   subprocess.run(['systemctl','start',u['target']],check=True,timeout=8)
+-  end=time.monotonic()+12
++  end=time.monotonic()+55
+   while time.monotonic()<end:
+    state=props(u['target'])
+    if state['ActiveState'] in ('inactive','failed') and state['ControlPID']=='0':break
+    time.sleep(.05)
+   else:raise RuntimeError('DUMMY_DEADLINE_NOT_ENFORCED')
+   elapsed=(int(state['ExecMainExitTimestampMonotonic'])-int(state['ExecMainStartTimestampMonotonic']))/1e6
+-  assert 5.9<=elapsed<7,(mode,elapsed,state)
++  assert (36<=elapsed<40 if mode=='guard' else 46<=elapsed<50),(mode,elapsed,state)
+   children=[json.loads(p.read_text()) for p in dummy.glob('*.json')];assert len(children)==3
+   assert all(not Path('/proc',str(c['pid'])).exists() for c in children)
+   assert not state['ControlGroup']
+   events=[json.loads(x) for x in (ev/'guard.jsonl').read_text().splitlines()]
+-  if mode=='guard':assert any(x['event']=='GUARD_DEADLINE' and x['action']=='INDEPENDENT_CAPTURE_CGROUP_KILL' for x in events)
++  if mode=='guard':assert any(x['event']=='GUARD_HARD_DEADLINE' and x['action']=='FINAL_LIFECYCLE_CGROUP_KILL' for x in events)
+   results.append(dict(mode=mode,result='PASS',seconds=elapsed,all_dummy_pids_reaped=True,independent_cgroup_kill=True))
+  finally:subprocess.run(['systemctl','stop',u['target'],u['guard']],check=True,timeout=10)
+-write(HERE/'deadline-validation.json',dict(result='PASS',live_seconds=600,results=results,temperature_policy='MONITOR_ONLY'))
++write(HERE/'deadline-validation.json',dict(result='PASS',live_seconds=120,results=results,temperature_policy='MONITOR_ONLY'))
+ print(json.dumps(results))
+--- a/report-live.py
++++ b/report-live.py
+@@ -1,23 +1,36 @@
+-"""Read-only live observations plus native operational finalization after cleanup."""
+-import datetime,hashlib,json,math,os,subprocess,time
++"""Read-only live observations after guarded native operational finalization."""
++import datetime,hashlib,json,math,os,subprocess,sys,time
+ from pathlib import Path
+ from prepare import HERE,production_snapshot,write
++from guard import cooldown_summary
++
++
++def report_failure(kind, error, traceback):
++ try:
++  write(globals().get('ev',HERE)/'report-failure.json',dict(assessment='FAIL',classification='REPORT_EVIDENCE_FAILED',error=str(error),exception=kind.__name__,scope='operational evidence only; native receipts retain authority'))
++ finally:
++  sys.__excepthook__(kind,error,traceback)
++
++sys.excepthook=report_failure
+
+ info=json.loads((HERE/'prepared.json').read_text());base=Path(info['base']);ev=Path(info['evidence']);config=json.loads((base/'collector.json').read_text());root=Path(config['factual_root'])/config['run_id']
+-def props(u):return dict(x.split('=',1) for x in subprocess.check_output(['systemctl','show',u,'-p','ActiveState,MainPID,ControlPID,ControlGroup,ExecMainStartTimestampMonotonic,ExecMainExitTimestampMonotonic,NRestarts,Result,UnitFileState'],text=True).splitlines())
++def props(u):return dict(x.split('=',1) for x in subprocess.check_output(['systemctl','show',u,'-p','ActiveState,MainPID,ControlPID,ControlGroup,ExecMainStartTimestampMonotonic,ExecMainExitTimestampMonotonic,NRestarts,Result,UnitFileState,ExecStopPost'],text=True).splitlines())
+ state=props(info['target']);guard=props(info['guard']);prod=props('microstructure-collector.service')
+ assert state['MainPID']==state['ControlPID']==guard['MainPID']==guard['ControlPID']=='0' and not state['ControlGroup'] and not guard['ControlGroup']
+ assert prod['ActiveState']=='inactive' and prod['UnitFileState']=='disabled' and production_snapshot()==info['production_before']
+ inventory=json.loads((ev/'worker-inventory.json').read_text());assert all(not Path('/proc',p).exists() for p in inventory)
+-finalizer=subprocess.run(['runuser','-u','microstructure','--',config['python'],'-B','/opt/microstructure-candidates/011bc75027fe7550370e6e3bf13ba884c71ab969/runtime/scripts/linux_collector.py','finalize','--config',str(base/'collector.json')],capture_output=True,text=True,timeout=15,env={**os.environ,'GIT_OPTIONAL_LOCKS':'0','MICROSTRUCTURE_ROLE':'COLLECTOR'})
+-write(ev/'finalizer.json',dict(returncode=finalizer.returncode,stdout=finalizer.stdout,stderr=finalizer.stderr))
++finalizer=json.loads((ev/'finalizer.json').read_text()) if (ev/'finalizer.json').exists() else dict(returncode=None,classification='NATIVE_FINALIZER_OR_RECEIPT_FAILED',systemd_exec_stop_post=state['ExecStopPost'])
+ start=int(state['ExecMainStartTimestampMonotonic'])/1e6;end=int(state['ExecMainExitTimestampMonotonic'])/1e6;duration=end-start
+ rows=[json.loads(x) for x in (ev/'guard.jsonl').read_text().splitlines()]
+-samples=[x for x in rows if x['event']=='SAMPLE' and start<=x['monotonic']<=end]
+-temp=[max(x['cpu_c'].values()) for x in rows if 'cpu_c' in x and start<=x['monotonic']<=end]
++monitoring_end=int(guard['ExecMainExitTimestampMonotonic'])/1e6
++samples=[x for x in rows if x['event']=='SAMPLE' and start<=x['monotonic']<=monitoring_end]
++temp=[max(x['cpu_c'].values()) for x in rows if 'cpu_c' in x and start<=x['monotonic']<=monitoring_end]
+ powers=[x for x in samples if x['power_w'] is not None]
+ gaps=[b['monotonic']-a['monotonic'] for a,b in zip(samples,samples[1:]) if b['monotonic']-a['monotonic']>2.5]
+ power_average=sum(x['power_w']*x['interval_s'] for x in powers)/sum(x['interval_s'] for x in powers)
++clean=next((r['monotonic'] for r in rows if r['event']=='TARGET_CLEAN'),None)
++cooling=cooldown_summary(rows,start,clean,monitoring_end)
++write(ev/'cooldown.json',cooling)
+ throttle={c:{k:v-samples[0]['throttle'][c][k] for k,v in x.items()} for c,x in samples[-1]['throttle'].items()}
+ snapshots=[json.loads(x) for x in (ev/'native-snapshots.jsonl').read_text().splitlines()]
+ raws=[x for x in snapshots if x['source'].get('raw',{}).get('lanes')];l2s=[x for x in snapshots if x['source'].get('l2',{}).get('lanes')]
+@@ -48,32 +61,73 @@
+ for name in ('v2-run-certificate.json','v2-acquisition-terminal.json','terminal-failure.json'):
+  p=root/name
+  if p.exists():native[name]=json.loads(p.read_text())
+-abort=[x for x in rows if x['event'] in ('GUARD_ABORT','THERMAL_ABORT')]
+-known_problem=bool(abort or gaps or errors or failure_receipts or any(x['observed_down'] for x in lanes) or finalizer.returncode)
++reconciliation=dict(result='FAIL')
++final_raw={};final_l2={}
++try:
++ final_raw=json.loads((root/'trade-state/source-telemetry.json').read_text())
++ final_l2=json.loads((root/'l2-state'/info['run_id']/'status.json').read_text())
++ received=sum(x['received'] for x in final_raw['lanes']); durable=sum(x['persisted'] for x in final_raw['lanes'])
++ reconciliation.update(received=received,durable_acknowledgments=durable,remaining_queue=final_raw['queue_rows'],remaining_raw_spool=final_raw['spool_rows'],remaining_l2_spool=final_l2['spool_rows'])
++ receipts=[json.loads(p.read_text()) for p in (root/'raw-receipts').glob('*.json')]
++ files=[f for r in receipts for f in r['landing']['files']]
++ reconciliation.update(receipt_rows=sum(r['landing']['rows_written'] for r in receipts),receipt_files=len(files),landed_bytes_verified=0)
++ assert receipts and all(r['schema_version']=='v2-raw-landing-receipt-v1' and r['dataset_root']=='raw-data' for r in receipts)
++ assert len({r['landing']['spool_batch_id'] for r in receipts})==len(receipts)
++ assert all(r['landing']['rows_written']==sum(f['row_count'] for f in r['landing']['files']) for r in receipts)
++ assert len({f['relative_path'] for f in files})==len(files)
++ landed_bytes=0
++ for f in files:
++  p=(root/'raw-data'/f['relative_path']).resolve()
++  assert p.is_relative_to((root/'raw-data').resolve()) and p.suffix=='.parquet'
++  assert p.stat().st_size==f['byte_size'] and hashlib.sha256(p.read_bytes()).hexdigest()==f['sha256']
++  landed_bytes+=p.stat().st_size
++  reconciliation['landed_bytes_verified']=landed_bytes
++ assert {p.resolve() for p in (root/'raw-data').rglob('*.parquet')}=={(root/'raw-data'/f['relative_path']).resolve() for f in files}
++ verified=subprocess.run([config['python'],'-B','-m','backtest.discovery.data.continuous_trade_spool','verify-capture-files','--landing-root',str(root/'raw-data'),*[a for f in files for a in ('--relative-path',f['relative_path'])]],cwd='/opt/microstructure-candidates/'+config['expected_commit'],capture_output=True,text=True,timeout=30,check=True)
++ verification=json.loads(verified.stdout)
++ assert received==durable==sum(r['landing']['rows_written'] for r in receipts)==verification['verified_rows']
++ assert verification['verified_files']==len(files) and final_raw['state']=='STOPPED'
++ assert final_raw['queue_rows']==final_raw['spool_rows']==final_l2['spool_rows']==0
++ assert not list((root/'trade-state/raw-spool-v1/pending').iterdir()) and not final_raw['write_failure'] and not final_raw['telemetry_error']
++ reconciliation=dict(result='PASS',received=received,durable_acknowledgments=durable,receipt_rows=verification['verified_rows'],landed_bytes=landed_bytes,verified_files=len(files),remaining_queue=0,remaining_raw_spool=0,remaining_l2_spool=0)
++except (AssertionError,OSError,ValueError,KeyError,subprocess.SubprocessError) as error:
++ reconciliation.update(reason=str(error) or 'RECORDS_RECEIPTS_BYTES_OR_BACKLOG_MISMATCH')
++write(ev/'reconciliation.json',reconciliation)
++cleanup=json.loads((ev/'cleanup.json').read_text()) if (ev/'cleanup.json').exists() else dict(result='FAIL')
++abort=[x for x in rows if x['event'] in ('GUARD_ABORT','THERMAL_ABORT','GUARD_HARD_DEADLINE')]
++known_problem=bool(reconciliation['result']!='PASS' or cleanup['result']!='PASS' or any(x['content'].get('forced') or x['content'].get('remaining_group') for x in operational) or abort or gaps or errors or failure_receipts or any(x['observed_down'] for x in lanes) or finalizer['returncode'] != 0)
+ # A hard deadline enforces acquisition closure but cannot certify pending RAW buffers or a full hour.
+-assessment='FAIL' if known_problem or duration<599 or duration>602 else 'INCONCLUSIVE'
+-last_raw=raws[-1]['source']['raw'] if raws else {};last_l2=l2s[-1]['source']['l2'] if l2s else {}
+-result=dict(assessment=assessment,generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),run_id=info['run_id'],source_sha=config['expected_commit'],
+- temperature_policy='MONITOR_ONLY_NO_SOFTWARE_TEMPERATURE_CUTOFF',actual_service_runtime_seconds=duration,independent_capture_deadline_seconds=600,
+- peak_temperature_c=max(temp),average_package_power_w=power_average,peak_package_power_w=max(x['power_w'] for x in powers),power_method='RAPL package energy delta / elapsed monotonic seconds; limits are not consumption',
++assessment='FAIL' if known_problem or duration<119 or duration>270 else 'INCONCLUSIVE'
++last_raw=final_raw;last_l2=final_l2
++for family,final,rkey,pkey in [('RAW',last_raw,'received','persisted'),('L2',last_l2,'received_frames','persisted_facts')]:
++ final_lanes={(x['venue'],x['symbol'],x.get('stream','L2')):x for x in final.get('lanes',[])}
++ for lane in (x for x in lanes if x['family']==family):
++  final_lane=final_lanes.get((lane['venue'],lane['symbol'],lane['stream']),{})
++  lane.update(received=final_lane.get(rkey),durably_persisted=final_lane.get(pkey),count_basis='POST_STOP_TELEMETRY' if final_lane else 'UNAVAILABLE_POST_STOP_TELEMETRY')
++result=dict(cooldown=cooling,reconciliation=reconciliation,assessment=assessment,generated_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),run_id=info['run_id'],source_sha=config['expected_commit'],
++ temperature_policy='MONITOR_ONLY_NO_SOFTWARE_TEMPERATURE_CUTOFF',actual_service_runtime_seconds=duration,independent_capture_deadline_seconds=120,
++ peak_temperature_c=max(temp),average_package_power_w=power_average,peak_package_power_w=max(x['power_w'] for x in powers),power_method='RAPL package energy delta / elapsed monotonic seconds; limits are not consumption',power_window='OWNER_START_THROUGH_POST_CLEANUP_OBSERVATION',
+  throttle_counter_and_time_deltas=throttle,new_throttling=any(v!=0 for x in throttle.values() for v in x.values()),
+  thermal_active_samples=sum(any(x['thermal_active'].values()) for x in samples),telemetry_samples=len(samples),telemetry_gaps_over_2_5_seconds=gaps,monitoring_aborts=abort,
+  source_results=lanes,worker_exits_before_cutoff=worker_exits,worker_failure_diagnostics=errors,producer_failure_receipts=failure_receipts,
+  worker_processes_observed=len(inventory),all_observed_worker_pids_reaped=True,backpressure={'raw_max_queue_rows':max((f['source']['raw'].get('queue_rows',0) for f in raws),default=0),'raw_final_queue_rows':last_raw.get('queue_rows'),'raw_final_spool_rows':last_raw.get('spool_rows'),'raw_write_failure':last_raw.get('write_failure'),'l2_max_spool_rows':max((f['source']['l2'].get('spool_rows',0) for f in l2s),default=0),'l2_final_spool_rows':last_l2.get('spool_rows'),'l2_states':sorted(set(f['source']['l2'].get('backpressure','UNKNOWN') for f in l2s))},
+- native_certificates=native,operational_receipts=operational,post_stop_finalizer_exit=finalizer.returncode,target=state,guard=guard,production=prod,
++ native_certificates=native,operational_receipts=operational,post_stop_finalizer_exit=finalizer['returncode'],target=state,guard=guard,production=prod,
+  production_unchanged=True,power_fan_settings_unchanged=True,automatic_startup_disabled=True,follow_on_collection_started=False,
+- limitations=['The 600-second external deadline kills the capture cgroup; exits at that cutoff are expected and distinct from earlier worker failures.','Counters are the final observed native telemetry snapshot; they are not independently recounted Parquet totals.','RAW received records still queued at cutoff are not durable persistence or certified facts.','Partial UTC hours cannot PASS V2; no full-hour or 24H qualification is claimed.','Sampled temperatures and package energy deltas do not establish per-process CPU power.'])
++ limitations=['A shared 120-second absolute capture deadline uses a dedicated planned-stop signal and permits up to 120 seconds of drain; final cgroup KILL is reserved for safety failures or the 270-second lifecycle deadline.','RAW acknowledgment/receipt totals are reconciled with verified landed Parquet rows, file sizes and hashes; L2 pending spool is checked separately.','RAW received records still queued at cutoff are not durable persistence or certified facts.','Partial UTC hours cannot PASS V2; no full-hour or 24H qualification is claimed.','Sampled temperatures and package energy deltas do not establish per-process CPU power.'])
+ write(ev/'FINAL-REPORT.json',result);write(HERE/'FINAL-REPORT.json',result)
+-text=f'''Alienware supervised ten-minute Collector Canary: {assessment}
++text=f'''Alienware supervised two-minute Collector Canary: {assessment}
+ Run: {info['run_id']}
+ Commit: {config['expected_commit']}
+-Runtime: {duration:.3f} seconds; independent capture cutoff: 600 seconds.
++Runtime: {duration:.3f} seconds; independent capture cutoff: 120 seconds; graceful drain: up to 120 seconds.
+ Peak CPU temperature: {max(temp)} C; package power average/peak: {power_average:.2f}/{max(x['power_w'] for x in powers):.2f} W.
+ New throttling: {result['new_throttling']}; monitoring aborts: {len(abort)}.
++Cooling observation: {cooling['status']}; see cooldown.json for peak timestamp, sampled observation duration and censored results.
+ All observed workers reaped; target and guard cgroups empty. Production remains inactive/disabled.
+ Temperature monitoring only; hardware protection and automatic fan control retained. Power/fan settings unchanged.
+ Receive/persistence counts are native observations; queued RAW is not durable.
+ '''
++for drop,reading in cooling.get('drops',{}).items():
++ text+=f"Cooling by {drop} C: first crossing={reading['first_crossing_seconds']} s; sustained 5s recovery start={reading['sustained_5s_start_seconds']} s; {reading['status']}.\n"
+ for lane in lanes:text+=f"{lane['family']} {lane['venue']} {lane['symbol']} {lane['stream']}: received={lane['received']} durable={lane['durably_persisted']} mean_receive_rate={lane['average_receive_rate_per_second']:.3f}/s health={lane['last_health']}\n"
+ text+='Native operational finalization after the enforced cutoff does not establish data certification. No full UTC hour qualified.\n'
+ write(ev/'FINAL-REPORT.txt',text);write(HERE/'FINAL-REPORT.txt',text)

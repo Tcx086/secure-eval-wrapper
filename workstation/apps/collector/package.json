@@ -1,0 +1,26 @@
+{
+  "name": "@oml/collector",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "benchmark:l2": "tsx src/ws/l2/benchmark.ts",
+    "l2:live:canary": "tsx src/l2-live-canary-cli.ts",
+    "l2:production:worker": "tsx src/l2-production-worker-cli.ts",
+    "ws:live:smoke": "tsx src/ws-live-smoke-cli.ts",
+    "discovery:normalized-public-feed": "tsx src/normalized-public-feed-cli.ts"
+  },
+  "dependencies": {
+    "@oml/contracts": "0.1.0",
+    "@oml/shared": "0.1.0",
+    "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "@types/ws": "^8.18.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.16"
+  }
+}

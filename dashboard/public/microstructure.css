@@ -1,0 +1,22 @@
+body.microstructure { min-width: 320px; }
+.microstructure details { margin: 6px 0; padding: 4px 10px; border-left: 1px solid var(--line); }
+.microstructure summary { cursor: pointer; overflow-wrap: anywhere; }
+.microstructure dd, .microstructure td, .evidence-row { overflow-wrap: anywhere; }
+.evidence-row { font-size: 12px; padding: 3px 0; }
+.microstructure header { gap: 20px; align-items: center; }
+.microstructure h1 { font-size: clamp(17px, 2vw, 25px); letter-spacing: .04em; }
+.microstructure main { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1600px; margin: auto; gap: 14px; padding: 18px; }
+.wide { grid-column: 1 / -1; }
+.run-banner { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--line); background: #101d25; }
+.run-banner h2 { margin: 6px 0 0; font-size: 15px; text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
+.microstructure dl { font-size: 12px; line-height: 1.5; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.microstructure .wide dl { grid-template-columns: 1fr 2fr 1fr 2fr; gap: 9px 16px; }
+.microstructure table { font-size: 11px; }
+.microstructure th, .microstructure td { padding: 10px 9px; }
+.microstructure caption { text-align: left; padding: 0 8px 10px; color: var(--muted); }
+.microstructure h2 .badge { margin-left: 8px; color: var(--cyan); }
+.note { color: var(--muted); font-size: 11px; line-height: 1.6; margin-bottom: 0; }
+.microstructure .badge { font-size: 10px; padding: 3px 7px; }
+.microstructure footer { flex-wrap: wrap; line-height: 1.6; }
+.microstructure #alerts li { line-height: 1.8; }
+@media (max-width: 800px) { .microstructure header { align-items: flex-start; flex-direction: column; } .microstructure main { grid-template-columns: 1fr; padding: 10px; } .microstructure .wide dl { grid-template-columns: 1fr 2fr; } .run-banner { gap: 10px; padding: 14px; } }

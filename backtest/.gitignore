@@ -1,0 +1,41 @@
+# Generated research output: preserve only the repository contract marker.
+artifacts/**
+!artifacts/_PURPOSE.md
+
+# Local runtimes, environments, caches, and build output.
+.vendor/
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+*.py[cod]
+*.tmp
+
+# Private datasets, databases, archives, and serialized research state.
+*.parquet
+*.feather
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite3
+*.db
+*.zip
+*.pkl
+*.pickle
+
+# Credentials and local environment files.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local historical containment utilities retained outside publication history.
+validation/migration.py
+validation/final_audit.py
+tests/test_migration_and_containment.py

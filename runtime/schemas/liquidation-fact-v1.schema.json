@@ -1,0 +1,360 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LiquidationFactV1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "venue",
+    "market_type",
+    "instrument",
+    "native_instrument",
+    "identity_key",
+    "identity_strength",
+    "exchange_event_time",
+    "received_time",
+    "received_monotonic_ns",
+    "source_channel",
+    "source_push_timestamp",
+    "raw_payload_hash",
+    "raw_payload",
+    "normalization_status",
+    "normalization_reason",
+    "source_metadata_version",
+    "source_coverage",
+    "source_availability",
+    "source_method",
+    "source_cadence_ms",
+    "capture_session",
+    "message_ordinal",
+    "request_start_monotonic",
+    "response_received_monotonic",
+    "liquidated_position_side",
+    "execution_side",
+    "native_event_id",
+    "native_order_id",
+    "native_trade_id",
+    "price",
+    "price_semantics",
+    "quantity_native",
+    "quantity_native_unit",
+    "quantity_base",
+    "quantity_base_unit",
+    "notional_quote",
+    "quote_currency",
+    "mark_price",
+    "index_price",
+    "aggregation_mode",
+    "quantity_semantics",
+    "event_fingerprint",
+    "native_order_price",
+    "native_order_quantity",
+    "native_last_filled_quantity",
+    "metadata_json"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "LiquidationFactV1"
+    },
+    "venue": {
+      "enum": [
+        "binance",
+        "okx",
+        "bybit"
+      ]
+    },
+    "market_type": {
+      "const": "perp"
+    },
+    "instrument": {
+      "enum": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ]
+    },
+    "native_instrument": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "identity_key": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "identity_strength": {
+      "enum": [
+        "NATIVE_ID",
+        "SEQUENCE",
+        "COMPOSITE",
+        "WEAK"
+      ]
+    },
+    "exchange_event_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "received_time": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "received_monotonic_ns": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_channel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_push_timestamp": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "raw_payload_hash": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "raw_payload": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "normalization_status": {
+      "enum": [
+        "NORMALIZED",
+        "PARTIAL"
+      ]
+    },
+    "normalization_reason": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_metadata_version": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source_coverage": {
+      "enum": [
+        "FULL_AS_DOCUMENTED",
+        "AGGREGATED",
+        "SAMPLED",
+        "RATE_LIMITED",
+        "UNKNOWN"
+      ]
+    },
+    "source_availability": {
+      "enum": [
+        "AVAILABLE",
+        "SOURCE_LIMITED",
+        "SOURCE_UNAVAILABLE"
+      ]
+    },
+    "source_method": {
+      "enum": [
+        "WS",
+        "REST_POLL"
+      ]
+    },
+    "source_cadence_ms": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "capture_session": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "message_ordinal": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "request_start_monotonic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "response_received_monotonic": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "liquidated_position_side": {
+      "enum": [
+        "LONG",
+        "SHORT",
+        "UNKNOWN"
+      ]
+    },
+    "execution_side": {
+      "enum": [
+        "BUY",
+        "SELL",
+        "UNKNOWN"
+      ]
+    },
+    "native_event_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "native_order_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "native_trade_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "price": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "price_semantics": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quantity_native": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "quantity_native_unit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quantity_base": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "quantity_base_unit": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notional_quote": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "quote_currency": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "mark_price": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "index_price": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "aggregation_mode": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "quantity_semantics": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "event_fingerprint": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "native_order_price": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "native_order_quantity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "native_last_filled_quantity": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^-?\\d+(?:\\.\\d+)?$",
+      "description": "Exact venue-native decimal string or exact decimal product; never a JSON float."
+    },
+    "metadata_json": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh read-only Dashboard host observation
+
+[Timer]
+OnBootSec=15s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+Unit=microstructure-dashboard-observer.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,21 @@
+{
+  "schema_version": "liquidation-pressure-config-v1",
+  "enabled": false,
+  "venues": {
+    "binance": { "liquidation": true, "open_interest": true, "derivative_state": true },
+    "okx": { "liquidation": true, "open_interest": true, "derivative_state": false },
+    "bybit": { "liquidation": true, "open_interest": true, "derivative_state": true }
+  },
+  "instruments": ["BTCUSDT", "ETHUSDT"],
+  "queue_rows": 20000,
+  "queue_bytes": 33554432,
+  "spool_bytes": 134217728,
+  "spool_batches": 4096,
+  "landing_interval_ms": 60000,
+  "poll_interval_ms": 5000,
+  "request_timeout_ms": 10000,
+  "stale_after_ms": 30000,
+  "max_retries": 8,
+  "root": "../../runtime-state/liquidation-pressure-v1",
+  "python_path": "E:\\microstructure\\_frozen\\python-envs\\d2-a80e55ee\\Scripts\\python.exe"
+}

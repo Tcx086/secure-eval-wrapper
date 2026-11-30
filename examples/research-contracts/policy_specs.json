@@ -1,0 +1,21 @@
+{
+  "classification": [
+    "EXAMPLE_ONLY",
+    "SYNTHETIC_ONLY",
+    "NON_EVIDENTIARY"
+  ],
+  "specification": {
+    "implementation_reference": "synthetic:policy",
+    "implementation_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "policy_id": "decision-policy:2b4eb642f88633f77cba79e23c1b6fd63029979015b94f234a84cee8ed191cdc",
+    "rules": {
+      "entry_threshold": 0.7,
+      "position_sizing": "unit-synthetic"
+    },
+    "schema_version": 1,
+    "signal_ids": [
+      "signal:de457c160d8d3bec2bf6d1d011cf8a2e666b27f0c57023ed7ddb283b4a94f3cd"
+    ],
+    "version": "v1"
+  }
+}

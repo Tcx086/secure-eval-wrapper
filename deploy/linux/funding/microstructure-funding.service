@@ -1,0 +1,37 @@
+[Unit]
+Description=Explicitly authorized finite Supplementary Funding V1 owner
+After=network-online.target chrony.service srv-microstructure-hot.mount
+BindsTo=srv-microstructure-hot.mount
+ConditionPathExists=/etc/microstructure/funding-authorized.json
+
+[Service]
+Type=exec
+User=microstructure
+Group=microstructure
+WorkingDirectory=@RELEASE@
+ExecStart=/opt/microstructure-venvs/@SHA@/bin/python -B @RELEASE@/deploy/linux/funding/launch.py run
+Environment=MICROSTRUCTURE_ROLE=COLLECTOR
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=OPENBLAS_NUM_THREADS=1
+Environment=OMP_NUM_THREADS=1
+Restart=no
+RuntimeMaxSec=2100
+TimeoutStopSec=150
+KillMode=mixed
+UMask=0027
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+DevicePolicy=closed
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/srv/microstructure/hot
+ReadOnlyPaths=-/srv/microstructure/hot/campaigns -/srv/microstructure/hot/factual -/srv/microstructure/hot/runs -/srv/microstructure/hot/canaries
+MemoryMax=768M
+CPUQuota=25%
+TasksMax=64

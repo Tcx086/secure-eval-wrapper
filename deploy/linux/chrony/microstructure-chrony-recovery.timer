@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Chrony recovery even when network events are missed
+
+[Timer]
+OnBootSec=60
+OnUnitInactiveSec=60
+AccuracySec=5
+RandomizedDelaySec=10
+
+[Install]
+WantedBy=timers.target

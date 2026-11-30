@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>F1 Runtime Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">READ-ONLY RUNTIME STATE</p>
+      <h1>F1 RUNTIME DASHBOARD</h1>
+    </div>
+    <div class="header-state">
+      <strong id="status">LOADING</strong>
+      <span id="captured-at">UTC —</span>
+      <span id="browser-time">Local —</span>
+    </div>
+  </header>
+
+  <section class="timers" aria-label="F1 clocks">
+    <article><span>Process Uptime</span><strong id="process-uptime">—</strong></article>
+    <article><span>Collection Elapsed</span><strong id="collection-elapsed">—</strong></article>
+    <article><span>Controlled Restart In</span><strong id="restart-remaining">—</strong></article>
+    <article><span>Run Remaining</span><strong id="run-remaining">—</strong></article>
+  </section>
+
+  <main>
+    <section class="panel identity">
+      <h2>Current Run</h2>
+      <dl id="identity"></dl>
+    </section>
+
+    <section class="panel pipeline">
+      <h2>Latest Runtime Health Snapshot</h2>
+      <div id="pipeline" class="metric-grid"></div>
+    </section>
+
+    <section class="panel capacity-panel">
+      <h2>Throughput / Capacity</h2>
+      <div id="capacity" class="metric-grid capacity-grid"></div>
+    </section>
+
+    <section class="panel lanes">
+      <div class="panel-heading"><h2>Persisted Lane State</h2><span id="lane-summary">0 lanes</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Venue</th><th>Market</th><th>Symbol</th><th>Quality</th><th>Lane ID</th><th>Observed</th><th>Landed</th><th>Last event</th><th>Source</th></tr></thead>
+          <tbody id="lanes"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel alerts">
+      <h2>Alerts</h2>
+      <ul id="alerts"></ul>
+    </section>
+
+    <section class="panel sources">
+      <h2>Sources</h2>
+      <div id="sources"></div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>READ ONLY</strong>
+    <span>Direct view of current-run.json, health.json, and watermarks.json.</span>
+  </footer>
+  <script src="/app.js" defer></script>
+</body>
+</html>

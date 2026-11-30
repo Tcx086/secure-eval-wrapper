@@ -1,0 +1,9 @@
+{
+  "policy_version": "half-life-v1",
+  "minimum_horizon_points": 4,
+  "minimum_samples_per_point": 200,
+  "minimum_parametric_r_squared": 0.8,
+  "maximum_relative_ci_width": 2.0,
+  "allow_exponential_fit_only_when_monotone_magnitude": true,
+  "sign_reversal_preempts_parametric_fit": true
+}

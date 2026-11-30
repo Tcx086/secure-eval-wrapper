@@ -1,0 +1,161 @@
+version: "1.0"
+status_vocabulary: [PASS, FAIL, NOT_APPLICABLE, NOT_RUN]
+verdict_vocabulary: [INVALID, REJECTED, INSUFFICIENT_SAMPLE, RESEARCH_ONLY, SHADOW_ELIGIBLE]
+
+levels:
+  correctness:
+    dataset_integrity:
+      title: Dataset integrity
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/dataset-integrity.json]
+    explicit_data_availability:
+      title: Explicit period_start, period_end, and available_at
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/data-availability.json]
+    no_lookahead:
+      title: Future-perturbation no-lookahead test
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/no-lookahead.json]
+    resampling_causality:
+      title: Resampling causality
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/resampling-causality.json]
+    intrabar_semantics:
+      title: Conservative intrabar event ordering
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/intrabar-semantics.json]
+    deterministic_replay:
+      title: Deterministic replay
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/determinism.json]
+    accounting_reconciliation:
+      title: Orders, positions, fees, PnL, and equity reconcile
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/accounting-reconciliation.json]
+    strategy_semantics:
+      title: Entry, exit, direction, stacking, holding, reset, and symbol isolation
+      requirement: REQUIRED
+      hard_fail: true
+      artifacts: [correctness/strategy-semantics.json]
+    reference_live_parity:
+      title: Trusted reference or live parity
+      requirement: CONDITIONAL
+      hard_fail: true
+      not_applicable_when: No trusted current reference implementation exists.
+      artifacts: [correctness/reference-parity.json]
+
+  robustness:
+    standard_baseline:
+      title: Standard baseline metrics
+      requirement: REQUIRED
+      hard_fail: false
+      artifacts: [baseline/metrics.json]
+    cost_stress:
+      title: Baseline, 1.25x, 1.5x, and 2x friction
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The strategy has no meaningful executable friction model.
+      artifacts: [robustness/cost-stress.json]
+    execution_timing_stress:
+      title: Causal execution-delay stress
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: Available data cannot represent a later causal execution point.
+      artifacts: [robustness/execution-timing-stress.json]
+    parameter_neighborhood:
+      title: Frozen local parameter neighborhood
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The candidate has no perturbable numeric parameters or insufficient sample.
+      artifacts: [robustness/parameter-neighborhood.json]
+    chronological_stability:
+      title: Chronological segment stability
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The date range cannot support multiple meaningful chronological segments.
+      artifacts: [robustness/chronological-stability.json]
+    symbol_stability:
+      title: Per-symbol stability
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The strategy is structurally single-symbol.
+      artifacts: [robustness/symbol-stability.json]
+    regime_stability:
+      title: Independent regime partitions
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: No independent defensible regime partition is available.
+      artifacts: [robustness/regime-stability.json]
+    contribution_concentration:
+      title: Trade, month, symbol, and episode concentration
+      requirement: REQUIRED
+      hard_fail: false
+      artifacts: [attribution/contribution-concentration.json]
+    leave_one_out:
+      title: Leave-one-symbol and leave-one-period diagnostics
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The effective sample cannot support leave-one-out diagnostics.
+      artifacts: [robustness/leave-one-out.json]
+    effective_sample_size:
+      title: Independent market episode estimate
+      requirement: REQUIRED
+      hard_fail: false
+      artifacts: [attribution/effective-sample-size.json]
+
+  conditional_research:
+    component_ablation:
+      title: Component ablation
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The strategy has no distinct separable components.
+      artifacts: [robustness/component-ablation.json]
+    entry_exit_decomposition:
+      title: Entry by exit decomposition
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: Dynamic exits do not materially influence the strategy.
+      artifacts: [attribution/entry-exit-decomposition.json]
+    matched_placebo:
+      title: Matched placebo or null strategy
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: Too few defensibly matchable opportunities exist.
+      artifacts: [robustness/matched-placebo.json]
+    state_conditional_analysis:
+      title: State-conditional analysis
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: The strategy has no stateful position-management system.
+      artifacts: [attribution/state-conditional-analysis.json]
+    transferability:
+      title: Component transferability
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: No pre-existing independent signals are in scope.
+      artifacts: [robustness/transferability.json]
+    block_bootstrap:
+      title: Episode/block bootstrap
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: Effective independent episodes are insufficient.
+      artifacts: [robustness/block-bootstrap.json]
+    dsr:
+      title: Deflated Sharpe Ratio
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: Trial-history and return-distribution assumptions are unavailable.
+      artifacts: [robustness/dsr.json]
+    pbo:
+      title: Probability of Backtest Overfitting
+      requirement: CONDITIONAL
+      hard_fail: false
+      not_applicable_when: Comparable trial variants and chronological subsamples do not exist.
+      artifacts: [robustness/pbo.json]
