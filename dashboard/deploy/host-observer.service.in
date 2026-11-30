@@ -1,0 +1,31 @@
+[Unit]
+Description=Read-only Dashboard host observation
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B @RELEASE_ROOT@/dashboard/host-observer.py --config /etc/microstructure/dashboard-observer.json --output-root /var/lib/microstructure-dashboard-observer
+User=root
+Group=root
+SupplementaryGroups=microstructure
+StateDirectory=microstructure-dashboard-observer
+StateDirectoryMode=0755
+UMask=0022
+TimeoutStartSec=25s
+Nice=19
+IOSchedulingClass=idle
+CPUQuota=10%
+MemoryMax=64M
+TasksMax=16
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/microstructure-dashboard-observer
+PrivateTmp=yes
+DevicePolicy=closed
+ProtectControlGroups=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX

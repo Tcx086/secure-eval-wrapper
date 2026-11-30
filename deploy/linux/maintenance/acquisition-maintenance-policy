@@ -1,0 +1,527 @@
+#!/usr/bin/python3 -I
+"""On-demand APT/needrestart admission check; never controls acquisition services."""
+import argparse
+import importlib.machinery
+import importlib.util
+import datetime
+import fnmatch
+import json
+import math
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import time
+import hashlib
+import types
+
+sys.dont_write_bytecode = True
+_loader = importlib.machinery.SourceFileLoader('continuous_lease', str(Path(__file__).with_name('continuous_lease.py')))
+_spec = importlib.util.spec_from_loader(_loader.name, _loader)
+lease = importlib.util.module_from_spec(_spec)
+LEASE_AVAILABLE = True
+try:
+    _loader.exec_module(lease)
+except (OSError, ValueError, SyntaxError):
+    LEASE_AVAILABLE = False
+
+# The existing Factory consumer above is deliberately unchanged.
+MCE_CONSUMER_SHA256 = 'ef863bfd89252c785cc838faef4b4692d50423040b3989a4c0fd788c1a1a684a'
+
+
+def load_mce_consumer(path=None):
+    # Hash the bytes that will execute. Never accept an arbitrary host-side plugin
+    # or a receipt-provided checksum in place of this source-controlled identity.
+    path = Path(__file__).with_name('mce_continuous_lease.py') if path is None else Path(path)
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != MCE_CONSUMER_SHA256:
+        raise ValueError('MCE maintenance consumer differs from canonical release')
+    module = types.ModuleType('mce_continuous_lease')
+    module.__file__ = str(path)
+    exec(compile(data, str(path), 'exec'), module.__dict__)
+    return module
+
+
+MCE_AVAILABLE = True
+try:
+    mce = load_mce_consumer()
+except (OSError, ValueError, SyntaxError):
+    MCE_AVAILABLE = False
+
+CONFIG = Path('/etc/acquisition-maintenance/policy.json')
+OVERRIDE = Path('/run/acquisition-maintenance/emergency.json')
+MAX_WINDOW = 8 * 86400
+MAX_OVERRIDE = 3600
+ACTIVE = {'active', 'activating', 'reloading', 'deactivating'}
+FACTORS = {'us': 1e-6, 'ms': .001, 's': 1, 'min': 60,
+           'h': 3600, 'd': 86400, 'w': 604800}
+HELPER = '/usr/local/libexec/acquisition-maintenance-policy'
+NEEDRESTART_CONFIG = Path('/etc/needrestart/needrestart.conf')
+REQUIRED_UNITS = ['microstructure-collector.service', 'microstructure-campaign.service',
+                  'mce-duration@*.service', 'mce-duration-guard@*.service',
+                  'mce-gate-c-observation*.service']
+ENV = {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LC_ALL': 'C', 'SYSTEMD_COLORS': '0'}
+
+
+def seconds(value, capped=True):
+    if value == 'infinity':
+        return MAX_WINDOW
+    parts = re.findall(r'(\d+(?:\.\d+)?)(us|ms|min|s|h|d|w)', value)
+    if not parts or re.sub(r'\s+', '', value) != ''.join(a + b for a, b in parts):
+        raise ValueError('Unrecognized systemd RuntimeMaxUSec')
+    result = sum(float(a) * FACTORS[b] for a, b in parts)
+    return min(MAX_WINDOW, result) if capped else result
+
+
+def parse_units(output):
+    units = []
+    for block in output.strip().split('\n\n'):
+        unit = dict(line.split('=', 1) for line in block.splitlines() if '=' in line)
+        if unit:
+            if not unit.get('Id') or 'ActiveState' not in unit:
+                raise ValueError('Incomplete systemd response')
+            units.append(unit)
+    if not units:
+        raise ValueError('No systemd unit metadata returned')
+    return units
+
+
+def emergency_valid(override, boot, monotonic):
+    if not override:
+        return False
+    start = float(override['issued_monotonic'])
+    end = float(override['expires_monotonic'])
+    return (override['boot_id'] == boot and bool(override['reason'].strip())
+            and override['acknowledge_interruption'] is True
+            and 0 < end - start <= MAX_OVERRIDE
+            and start <= monotonic < end)
+
+
+def decide(config, units, override, boot, monotonic, wall, continuous=None):
+    if emergency_valid(override, boot, monotonic):
+        return {'mode': 'EMERGENCY_OVERRIDE', 'allow_maintenance': True,
+                'expires_monotonic': override['expires_monotonic'],
+                'reason': override['reason']}
+    continuous = lease.validate(continuous, boot, monotonic)
+    if not MCE_AVAILABLE:
+        raise ValueError('Independent MCE lease module unavailable')
+    mce_bounds = mce.deadlines(units, boot, monotonic, wall)
+    windows, expired = [], []
+    for unit in units:
+        if unit['ActiveState'] not in ACTIVE:
+            continue
+        if unit['Id'] in mce.UNITS:
+            end = mce_bounds.get(unit['Id'], 0)
+            if monotonic < end:
+                windows.append({'unit': unit['Id'], 'state': unit['ActiveState'],
+                                'deadline_monotonic': end,
+                                'estimated_deadline_utc': datetime.datetime.fromtimestamp(
+                                    wall + end - monotonic, datetime.timezone.utc).isoformat()})
+            else:
+                expired.append(unit['Id'])
+            continue
+        start = int(unit.get('ActiveEnterTimestampMonotonic', '0')) / 1e6
+        if unit['ActiveState'] == 'activating' or not start:
+            start = int(unit.get('InactiveExitTimestampMonotonic', '0')) / 1e6
+        if not 0 < start <= monotonic:
+            raise ValueError('Invalid acquisition activation timestamp')
+        limit = seconds(unit['RuntimeMaxUSec'])
+        if limit <= 0:
+            raise ValueError('Unbounded/invalid acquisition runtime')
+        end = start + limit
+        if continuous and unit['Id'] in continuous['units']:
+            end = continuous['expires_monotonic'] if unit['RuntimeMaxUSec'] == 'infinity' else min(end, continuous['expires_monotonic'])
+        if monotonic < end:
+            windows.append({'unit': unit['Id'], 'state': unit['ActiveState'],
+                            'deadline_monotonic': end,
+                            'estimated_deadline_utc': datetime.datetime.fromtimestamp(
+                                wall + end - monotonic, datetime.timezone.utc).isoformat()})
+        else:
+            expired.append(unit['Id'])
+    return {'mode': 'ACQUISITION_PROTECTED' if windows else 'NORMAL_MAINTENANCE',
+            'allow_maintenance': not windows, 'windows': windows,
+            'expired_active_units': expired}
+
+
+def bounded_failure(config, error, wall):
+    # A failed systemd query cannot turn into an indefinite global update disable.
+    installed = float(config['installed_at_unix'])
+    deadline = float(config['query_failure_defer_until_unix'])
+    if not (math.isfinite(installed) and math.isfinite(deadline)
+            and installed <= deadline <= installed + MAX_WINDOW):
+        raise ValueError('Invalid bounded failure deadline')
+    return {'mode': 'STATE_QUERY_FAILED', 'allow_maintenance': wall >= deadline,
+            'error': str(error), 'fallback_deadline_unix': deadline}
+
+
+def secure_read(path):
+    try:
+        with path.open() as stream:
+            meta = os.fstat(stream.fileno())
+            if path.is_symlink() or not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0 or meta.st_mode & 0o022:
+                raise ValueError('Policy/override must be root-owned and not writable by others')
+            return json.load(stream)
+    except FileNotFoundError:
+        if path == OVERRIDE:
+            return None
+        raise
+
+
+def validate_config(config):
+    if config['version'] != 1 or not isinstance(config['acquisition_units'], list) or not config['acquisition_units']:
+        raise ValueError('Invalid maintenance policy version/unit inventory')
+    if any(not isinstance(u, str) or not re.fullmatch(r'[a-zA-Z0-9_.@*?-]+\.service', u)
+           for u in config['acquisition_units']):
+        raise ValueError('Invalid maintenance acquisition unit pattern')
+    bounded_failure(config, 'configuration validation', time.time())
+    if not 0 < float(config['installed_at_unix']) <= time.time():
+        raise ValueError('Maintenance fallback anchor must be a past installation time')
+
+
+def query_units(patterns):
+    result = subprocess.run(
+        ['/usr/bin/systemctl', 'show', *patterns, '-p', 'Id', '-p', 'ActiveState',
+         '-p', 'RuntimeMaxUSec', '-p', 'ActiveEnterTimestampMonotonic', '-p', 'InactiveExitTimestampMonotonic', '-p', 'Restart',
+         '-p', 'InvocationID', '-p', 'MainPID', '-p', 'ControlPID', '-p', 'Type',
+         '-p', 'TimeoutStartUSec', '-p', 'TimeoutStopUSec'],
+        text=True, capture_output=True, timeout=8, check=True, env=ENV)
+    return list({u['Id']: u for u in parse_units(result.stdout)}.values())
+
+
+def evaluate():
+    wall, monotonic = time.time(), time.monotonic()
+    boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    config = secure_read(CONFIG)
+    validate_config(config)
+    if not LEASE_AVAILABLE or not MCE_AVAILABLE:
+        return bounded_failure(config, 'Continuous-window module unavailable; repair or roll back installation', wall)
+    try:
+        override = secure_read(OVERRIDE)
+        # The emergency override also works while querying systemd is unavailable.
+        if emergency_valid(override, boot, monotonic):
+            return decide(config, [], override, boot, monotonic, wall)
+    except (ValueError, KeyError, TypeError) as error:
+        print('Ignoring invalid emergency override: ' + str(error), file=sys.stderr)
+    try:
+        continuous = lease.read_window()
+        return decide(config, query_units(config['acquisition_units']), None, boot, monotonic, wall, continuous)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        fallback = bounded_failure(config, error, wall)
+        try:
+            continuous = lease.read_window()
+            if continuous and monotonic < continuous['expires_monotonic']:
+                fallback.update(allow_maintenance=False, continuous_deadline_unix=continuous['expires_unix'])
+        except (OSError, ValueError, KeyError): pass
+        return fallback
+
+
+def checked(command):
+    return subprocess.check_output(command, text=True, timeout=15, env=ENV).strip()
+
+
+def trusted(path):
+    # Verify ancestors too: an unprivileged account must not replace a trusted file.
+    for item in (path, *path.parents):
+        meta = item.lstat()
+        if item.is_symlink() or meta.st_uid != 0 or meta.st_mode & 0o022:
+            raise ValueError('Untrusted maintenance installation: ' + str(item))
+    if not path.is_file():
+        raise ValueError('Missing maintenance file: ' + str(path))
+
+
+PACKAGE_COMMANDS = {'apt', 'apt-get', 'dpkg', 'unattended-upgrade', 'unattended-upgrades', 'needrestart'}
+INTERPRETERS = {'perl', 'python', 'python3', 'python3.12', 'sh', 'bash'}
+
+
+def package_command(argv):
+    if not argv:
+        return None
+    name = Path(argv[0]).name
+    if name in PACKAGE_COMMANDS:
+        return name, argv[1:]
+    if name in INTERPRETERS and len(argv) > 1 and Path(argv[1]).name in PACKAGE_COMMANDS:
+        return Path(argv[1]).name, argv[2:]
+    return None
+
+
+def read_only_package_query(name, args):
+    # Exact, non-configurable query forms only. Do not allow --simulate or APT
+    # -o/--option: those can load command hooks even without installing packages.
+    if not args:
+        return False
+    if args in (['--version'], ['--help']):
+        return name in {'dpkg', 'apt', 'apt-get'}
+    if name != 'dpkg':
+        return False
+    if args in (['--print-architecture'], ['--print-foreign-architectures']):
+        return True
+    action, operands = args[0], args[1:]
+    if action == '--compare-versions':
+        return (len(operands) == 3 and operands[1] in
+                {'lt', 'le', 'eq', 'ne', 'ge', 'gt', 'lt-nl', 'le-nl', 'ge-nl', 'gt-nl', '<', '<=', '=', '>=', '>'}
+                and all(re.fullmatch(r'[0-9A-Za-z.+:~_-]*', v) and not v.startswith('-')
+                        for v in (operands[0], operands[2])))
+    # dpkg delegates these display actions to dpkg-query. Options/response files
+    # in operand position are refused, including an additional mutating action.
+    if action in {'-l', '--list', '-s', '--status', '-L', '--listfiles', '-S', '--search',
+                  '-W', '--show', '--get-selections'}:
+        return all(v and not v.startswith(('-', '@')) and '\x00' not in v for v in operands)
+    return False
+
+
+def inspect_package_process(pid):
+    # ps display text is only a candidate filter. Preserve argv boundaries from
+    # procfs, so a space inside one argument cannot manufacture a query form.
+    proc = Path('/proc') / str(pid)
+    try:
+        data = (proc / 'cmdline').read_bytes()
+        if not data:
+            state = (proc / 'stat').read_text().rsplit(')', 1)[1].split()[0]
+            if state in {'Z', 'X'}:
+                return None
+            raise ValueError('Maintenance process arguments unavailable; PID ' + str(pid))
+        argv = [v.decode('utf-8', errors='surrogateescape') for v in data.rstrip(b'\0').split(b'\0')]
+        return package_command(argv)
+    except (FileNotFoundError, ProcessLookupError):
+        return None  # Completed read-only queries and exited processes are not live maintenance.
+    except PermissionError as error:
+        raise ValueError('Cannot inspect maintenance process; PID ' + str(pid)) from error
+
+
+def reject_package_processes():
+    for line in checked(['/usr/bin/ps', '-eo', 'pid=,args=']).splitlines():
+        fields = line.split()
+        if not fields or not fields[0].isdigit():
+            continue
+        if not any(Path(arg).name in PACKAGE_COMMANDS for arg in fields[1:3]):
+            continue
+        found = inspect_package_process(int(fields[0]))
+        if found is None:
+            continue
+        name, args = found
+        if read_only_package_query(name, args):
+            continue
+        # Record the operation, never arbitrary operands (which may be secrets).
+        action = args[0] if args and re.fullmatch(r'[-a-zA-Z0-9]+', args[0]) else 'UNKNOWN'
+        raise ValueError('Maintenance already running: ' + name + ' (PID ' + fields[0]
+                         + '; action ' + action + ')')
+
+
+def maintenance_idle():
+    # /proc/locks is readable without granting Collector write access to dpkg locks.
+    locks = set()
+    for path in ('/var/lib/dpkg/lock', '/var/lib/dpkg/lock-frontend'):
+        meta = Path(path).stat()
+        locks.add((os.major(meta.st_dev), os.minor(meta.st_dev), meta.st_ino))
+    for line in Path('/proc/locks').read_text().splitlines():
+        fields = line.split()
+        if '->' in fields:
+            continue  # Waiting lock requests do not describe the current holder.
+        if len(fields) >= 6:
+            device = fields[5].split(':')
+            if len(device) == 3 and (int(device[0], 16), int(device[1], 16), int(device[2])) in locks:
+                raise ValueError('Package transaction already holds dpkg lock; PID ' + fields[4])
+    reject_package_processes()
+    output = checked(['/usr/bin/systemctl', 'show', 'apt-daily.service', 'apt-daily-upgrade.service',
+                      '-p', 'Id', '-p', 'ActiveState', '-p', 'SubState', '-p', 'ExecCondition'])
+    units = parse_units(output)
+    if {u['Id'] for u in units} != {'apt-daily.service', 'apt-daily-upgrade.service'}:
+        raise ValueError('Incomplete APT maintenance unit inventory')
+    for unit in units:
+        if unit['ActiveState'] == 'inactive':
+            continue
+        # Evaluating the deny predicate is not a package transaction. A protected
+        # timer attempt briefly enters activating/condition before it is skipped.
+        # Keep real package-process and dpkg-lock rejection above unconditional.
+        if (unit['ActiveState'] == 'activating' and unit.get('SubState') == 'condition'
+                and maintenance_condition(unit.get('ExecCondition', ''))
+                and evaluate().get('allow_maintenance') is False):
+            continue
+        raise ValueError('APT maintenance unit not idle: ' + unit['Id'])
+
+
+def maintenance_condition(value):
+    return bool(re.search(r'argv\[\]=' + re.escape(HELPER) + r' allow ; ignore_errors=no', value))
+
+
+def needrestart_probe(protected):
+    # Parse the real config and every included fragment; do not run needrestart.
+    probe = r'''BEGIN { *CORE::GLOBAL::system = sub {
+ die "Unexpected config command" unless @_ == 2 && $_[0] eq $ENV{POLICY_HELPER} && $_[1] eq 'allow';
+ return $ENV{POLICY_PROTECTED} ? 256 : 0;
+}; }
+our %nrconf = (restart=>'i',defno=>0,override_rc=>{},override_cont=>{});
+my $loaded = do $ARGV[0]; die "Cannot parse needrestart config: $@ $!" if $@ || !defined($loaded);
+print "restart=$nrconf{restart}\ndefno=$nrconf{defno}\n";
+for my $kind ('override_rc','override_cont') {
+ my @rules=keys %{$nrconf{$kind}};
+ my $global=(grep {"$_" eq "".qr(^) && $nrconf{$kind}->{$_} == 0} @rules) && !(grep {$_ != 0} values %{$nrconf{$kind}});
+ print "$kind:ALL=".($global ? 0 : 1)."\n";
+ for my $name ('microstructure-collector.service','microstructure-campaign.service',
+ 'mce-duration@test.service','mce-duration-guard@test.service','mce-gate-c-observation-test.service',
+ 'mce-continuous-v1-owner.service','mce-continuous-v1-guard.service','mce-continuous-v1-storage.service',
+ 'mce-continuous-v1-heartbeat.service','mce-continuous-v1-api.service',
+ 'systemd-networkd.service','systemd-resolved.service','systemd-journald.service',
+ 'systemd-manager','dbus.service','chrony.service','arbitrary-dependency.service','test-container') {
+  my @matches=grep { $name =~ /$_/ } keys %{$nrconf{$kind}};
+  print "$kind:$name=".(@matches && !(grep {$nrconf{$kind}->{$_} != 0} @matches) ? 0 : 1)."\n";
+ }
+}'''
+    text = subprocess.check_output(['/usr/bin/perl', '-e', probe, str(NEEDRESTART_CONFIG)], text=True, timeout=15,
+                                   env={**ENV, 'POLICY_HELPER': HELPER, 'POLICY_PROTECTED': str(int(protected))})
+    return dict(line.split('=', 1) for line in text.splitlines())
+
+
+def preflight(unit, duration, require_active=False):
+    if not LEASE_AVAILABLE or not MCE_AVAILABLE:
+        raise ValueError('Continuous maintenance module missing; synchronize deployment')
+    if not re.fullmatch(r'[a-zA-Z0-9_.@-]+\.service', unit or '') or not 0 < duration <= MAX_WINDOW:
+        raise ValueError('Require a service unit and finite authorized duration <=8 days')
+    for path in (Path(HELPER), CONFIG, Path('/etc/apt/apt.conf.d/90-acquisition-maintenance'),
+                 Path('/etc/needrestart/needrestart.conf'), Path('/etc/needrestart/conf.d/90-acquisition-maintenance.conf'),
+                 Path('/etc/systemd/system/apt-daily.service.d/90-acquisition-maintenance.conf'),
+                 Path('/etc/systemd/system/apt-daily-upgrade.service.d/90-acquisition-maintenance.conf')):
+        trusted(path)
+    config = secure_read(CONFIG)
+    validate_config(config)
+    if OVERRIDE.exists():
+        raise ValueError('Emergency maintenance override present; revoke before new acquisition')
+    continuous = lease.read_window()
+    fallback_end = max(float(config['query_failure_defer_until_unix']), continuous['expires_unix'] if continuous else 0)
+    if fallback_end < time.time() + duration:
+        raise ValueError('Fixed query-failure protection expires before acquisition/drain; explicitly refresh policy while idle')
+    for path in Path('/etc/needrestart/conf.d').glob('*.conf'):
+        trusted(path)
+    if not set(REQUIRED_UNITS) <= set(config['acquisition_units']):
+        raise ValueError('Missing Factory/MCE acquisition, guard or final-review protection')
+    if not any(fnmatch.fnmatchcase(unit, pattern) for pattern in config['acquisition_units']):
+        raise ValueError('Acquisition unit is not enrolled: ' + unit)
+    # A root-only override cannot be inspected by the service account. Any leftover
+    # override blocks new acquisition until the operator explicitly revokes it.
+    if OVERRIDE.exists():
+        raise ValueError('Emergency maintenance override present; revoke before new acquisition')
+    apt = checked(['/usr/bin/apt-config', 'dump'])
+    if re.search(r'APT::Periodic::Enable "0";', apt):
+        raise ValueError('APT::Periodic::Enable disables normal maintenance')
+    if not re.search(r'DPkg::Pre-Invoke:: "' + re.escape(HELPER) + r' allow";', apt):
+        raise ValueError('Effective APT DPkg::Pre-Invoke maintenance gate missing')
+    for setting in ('Update-Package-Lists', 'Unattended-Upgrade'):
+        if not re.search(r'APT::Periodic::' + setting + r' "[1-9][0-9]*";', apt):
+            raise ValueError('Normal automatic maintenance/checks disabled: APT::Periodic::' + setting)
+    for setting in ('Automatic-Reboot', 'InstallOnShutdown'):
+        if re.search(r'Unattended-Upgrade::' + setting + r' "(?:true|1)";', apt, re.I):
+            raise ValueError('Unsafe unattended maintenance setting: ' + setting)
+    for service in ('apt-daily.service', 'apt-daily-upgrade.service'):
+        condition = checked(['/usr/bin/systemctl', 'show', service, '-p', 'ExecCondition', '--value'])
+        if not maintenance_condition(condition):
+            raise ValueError('Effective ' + service + ' ExecCondition missing/ignored; daemon-reload required')
+    for timer in ('apt-daily.timer', 'apt-daily-upgrade.timer'):
+        props = checked(['/usr/bin/systemctl', 'show', timer, '-p', 'UnitFileState', '-p', 'ActiveState'])
+        if set(props.splitlines()) != {'UnitFileState=enabled', 'ActiveState=active'}:
+            raise ValueError('Normal maintenance timer disabled/masked/inactive: ' + timer)
+    held, normal = needrestart_probe(True), needrestart_probe(False)
+    if held.pop('restart') != 'l' or held.pop('defno') != '1' or set(held.values()) != {'0'}:
+        raise ValueError('Effective needrestart does not defer all Factory/MCE/shared service and container restarts')
+    if normal['restart'] not in ('a', 'i') or normal['defno'] != '0':
+        raise ValueError('needrestart cannot restore normal maintenance outside the window')
+    maintenance_idle()
+    units = query_units([*config['acquisition_units'], unit])
+    own = next((u for u in units if u['Id'] == unit), None)
+    leased_controller = continuous and unit in continuous['units'] and time.monotonic() < continuous['stop_monotonic']
+    mce_limit = mce.admission(units, unit, require_active) if unit in mce.UNITS else None
+    if own is None or (own['RuntimeMaxUSec'] == 'infinity' and not leased_controller and mce_limit is None):
+        raise ValueError('Acquisition unit requires finite RuntimeMaxSec')
+    if any(u.get('Restart') != 'no' for u in units if u['ActiveState'] in ACTIVE or u['Id'] == unit):
+        raise ValueError('Acquisition automatic restart could renew protection; require Restart=no')
+    limit = (mce_limit if mce_limit is not None else
+             continuous['expires_monotonic'] - time.monotonic() if leased_controller and own['RuntimeMaxUSec'] == 'infinity'
+             else seconds(own['RuntimeMaxUSec'], capped=False))
+    if not duration <= limit <= MAX_WINDOW:
+        raise ValueError('RuntimeMaxSec must cover authorized duration/drain and be <=8 days')
+    now = time.monotonic()
+    boot = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
+    decision = decide(config, units, None, boot, now, time.time(), continuous)
+    if decision['expired_active_units']:
+        raise ValueError('Active acquisition protection expired: ' + ', '.join(decision['expired_active_units']))
+    window = next((w for w in decision['windows'] if w['unit'] == unit), None)
+    if require_active and window is None:
+        raise ValueError('Managed start has no active protected acquisition window')
+    if window and window['deadline_monotonic'] - now < duration:
+        raise ValueError('Remaining protection is shorter than authorized acquisition/drain; do not extend the deadline')
+    return {'result': 'PASS', 'scope': 'host maintenance admission only', 'unit': unit,
+            'authorized_seconds': duration, 'runtime_limit_seconds': limit, 'policy': decision,
+            'automatic_installation': 'APT_PRE_INVOKE_AND_EXEC_CONDITION', 'needrestart': 'DEFER_ALL_DURING_WINDOW',
+            'restoration': 'NEXT_NORMAL_ATTEMPT_AFTER_ALL_WINDOWS_END',
+            'apt_policy': [line for line in apt.splitlines() if line.startswith((
+                'APT::Periodic::', 'DPkg::Pre-Invoke::', 'Unattended-Upgrade::Automatic-Reboot',
+                'Unattended-Upgrade::InstallOnShutdown'))],
+            'query_failure_defer_until_unix': config['query_failure_defer_until_unix']}
+
+
+def create_override(minutes, reason, acknowledge, destination=OVERRIDE):
+    if os.geteuid() != 0:
+        raise ValueError('Emergency override requires root')
+    if not acknowledge or not reason.strip() or not 1 <= minutes <= 60:
+        raise ValueError('Require reason, 1..60 minutes, and --acknowledge-interruption')
+    issued = time.monotonic()
+    value = {'boot_id': Path('/proc/sys/kernel/random/boot_id').read_text().strip(),
+             'issued_monotonic': issued, 'expires_monotonic': issued + minutes * 60,
+             'reason': reason, 'acknowledge_interruption': True,
+             'issued_at_utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}
+    destination.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    temp = destination.with_suffix('.new')
+    fd = os.open(temp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, 'w') as stream:
+        json.dump(value, stream); stream.write('\n'); stream.flush(); os.fsync(stream.fileno())
+    os.replace(temp, destination)
+    return value
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('command', choices=['allow', 'status', 'preflight', 'emergency', 'revoke-emergency'])
+    parser.add_argument('--unit')
+    parser.add_argument('--seconds', type=int, default=0)
+    parser.add_argument('--require-active', action='store_true')
+    parser.add_argument('--minutes', type=int, default=15)
+    parser.add_argument('--reason', default='')
+    parser.add_argument('--acknowledge-interruption', action='store_true')
+    args = parser.parse_args()
+    if args.command == 'preflight':
+        result = preflight(args.unit, args.seconds, args.require_active)
+    elif args.command == 'emergency':
+        result = create_override(args.minutes, args.reason, args.acknowledge_interruption)
+    elif args.command == 'revoke-emergency':
+        if os.geteuid() != 0:
+            raise ValueError('Root required')
+        OVERRIDE.unlink(missing_ok=True)
+        try:
+            OVERRIDE.parent.rmdir()
+        except FileNotFoundError:
+            pass
+        result = {'emergency_override': 'REVOKED'}
+    else:
+        try:
+            result = evaluate()
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            # Damaged config: finite fallback anchored to the installed executable.
+            # This does not renew on process restart or reboot.
+            deadline = Path(__file__).stat().st_mtime + MAX_WINDOW
+            result = {'mode': 'POLICY_ERROR', 'allow_maintenance': time.time() >= deadline,
+                      'fallback_deadline_unix': deadline, 'error': str(error)}
+        if args.command == 'allow':
+            if result['mode'] not in {'NORMAL_MAINTENANCE', 'EMERGENCY_OVERRIDE'}:
+                print('Acquisition maintenance policy: ' + json.dumps(result), file=sys.stderr)
+            return 0 if result['allow_maintenance'] else 1
+    print(json.dumps(result, indent=2))
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(2)

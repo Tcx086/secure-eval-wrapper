@@ -1,0 +1,18 @@
+{
+  "classification": [
+    "EXAMPLE_ONLY",
+    "SYNTHETIC_ONLY",
+    "NON_EVIDENTIARY"
+  ],
+  "specification": {
+    "horizon_seconds": 60.0,
+    "model_spec_id": "model-spec:161e28650e1444cecc916b0d13ac0455c25b91ab0196d66fecd511202e9ad0d4",
+    "representation": "SCORE",
+    "schema_version": 1,
+    "signal_id": "signal:de457c160d8d3bec2bf6d1d011cf8a2e666b27f0c57023ed7ddb283b4a94f3cd",
+    "transformation": {
+      "normalization": "identity"
+    },
+    "version": "v1"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "operation": "capture",
+  "run_id": "replace-with-fresh-run-id",
+  "duration_ms": 60000,
+  "shutdown_seconds": 120,
+  "expected_commit": "REPLACE_WITH_EXACT_DEPLOYED_40_CHARACTER_SHA",
+  "service_unit": "microstructure-collector.service",
+  "service_user": "microstructure",
+  "service_group": "microstructure",
+  "research_group": "microstructure-readers",
+  "hot_root": "/srv/microstructure/hot",
+  "hot_uuid": "5901baf8-cea4-4d99-b27b-1c808147e662",
+  "hot_fstype": "ext4",
+  "archive_root": null,
+  "runtime_root": "/var/lib/microstructure/runtime",
+  "temporary_root": "/var/lib/microstructure/tmp",
+  "factual_root": "/srv/microstructure/hot/factual",
+  "staging_root": "/srv/microstructure/hot/staging",
+  "dataset_root": "/srv/microstructure/hot/published",
+  "node": "/opt/node/bin/node",
+  "python": "/opt/microstructure-venv/bin/python"
+}

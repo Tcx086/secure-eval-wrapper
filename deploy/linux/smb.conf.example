@@ -1,0 +1,10 @@
+# Include only after physical ACL/network qualification. LAN firewall required.
+# SMB accounts belong only to microstructure-readers, never the Collector group.
+[certified-datasets]
+    path = /srv/microstructure/hot/published
+    browseable = yes
+    read only = yes
+    guest ok = no
+    valid users = @microstructure-readers
+    follow symlinks = no
+    wide links = no

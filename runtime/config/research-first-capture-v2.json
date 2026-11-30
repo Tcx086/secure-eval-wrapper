@@ -1,0 +1,41 @@
+{
+  "runtime_schema_version": "runtime-config-v3",
+  "config_identity": "config:d1ae190672bc1ccd6e2e7976c46268d01681bbc930a503ae06f67a67f8e57717",
+  "venues": ["binance", "hyperliquid", "okx", "bybit", "bitget", "deribit"],
+  "symbols": ["BTC", "ETH"],
+  "partition": { "window_minutes": 15, "max_rows": 50000, "max_bytes": 33554432 },
+  "queue": { "max_events": 250000, "max_bytes": 268435456, "pause_ratio": 0.75, "resume_ratio": 0.35 },
+  "spool": { "max_batches": 128, "max_bytes": 536870912 },
+  "reconnect": {
+    "delays_ms": [1000, 2000, 5000, 10000, 30000, 60000],
+    "max_delay_ms": 60000,
+    "max_restarts_per_hour": 12,
+    "cooldown_ms": 300000,
+    "terminal_failures": 24
+  },
+  "restart": { "max_factual_gap_ms": 60000 },
+  "specialized_workers": ["deribit|option", "hyperliquid|state"],
+  "specialized": {
+    "deribit_option_state_interval_ms": 300000,
+    "hyperliquid_state_interval_ms": 60000,
+    "request_timeout_ms": 15000
+  },
+  "required_lanes": [
+    "binance|perp|BTCUSDT|TRADE", "binance|perp|ETHUSDT|TRADE",
+    "okx|perp|BTCUSDT|TRADE", "okx|perp|ETHUSDT|TRADE",
+    "bybit|perp|BTCUSDT|TRADE", "bybit|perp|ETHUSDT|TRADE"
+  ],
+  "paths": {
+    "database_root": "E:\\microstructure\\database",
+    "state_root": "E:\\microstructure\\runtime-state",
+    "backtest_root": "E:\\microstructure\\factory-monorepo\\backtest",
+    "workstation_root": "E:\\microstructure\\factory-monorepo\\workstation",
+    "node_path": "E:\\microstructure\\.toolchains\\node22\\node-v22.23.2-win-x64\\node.exe",
+    "python_path": "E:\\microstructure\\_frozen\\python-envs\\d2-a80e55ee\\Scripts\\python.exe"
+  },
+  "disk": { "minimum_free_bytes": 53687091200 },
+  "metadata": {
+    "runtime_identity": "architecture-reset-runtime-v1",
+    "workstation_identity": "architecture-reset-workstation-v1"
+  }
+}

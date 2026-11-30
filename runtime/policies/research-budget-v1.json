@@ -1,0 +1,9 @@
+{
+  "policy_version": "conservative-research-budget-v1",
+  "max_new_hypothesis_proposals_per_cycle": 2,
+  "max_primary_features_per_proposal": 2,
+  "max_primary_outcome_horizons": 3,
+  "max_follow_up_proposals": 1,
+  "max_confirmatory_registrations": 1,
+  "autonomous_real_market_registration_enabled": false
+}

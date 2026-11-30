@@ -1,0 +1,29 @@
+[Unit]
+Description=Independent operational Collector heartbeat reporter
+After=network-online.target
+Wants=network-online.target
+# Deliberately no Requires/BindsTo/PartOf relationship to capture or dashboard.
+
+[Service]
+Type=exec
+User=microstructure
+Group=microstructure
+WorkingDirectory=/opt/microstructure
+EnvironmentFile=/etc/microstructure/monitoring.env
+ExecStart=/opt/node/bin/node /opt/microstructure/monitoring/reporter.mjs
+Restart=on-failure
+RestartSec=30s
+TimeoutStopSec=10s
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=192M
+CPUQuota=10%
+TasksMax=32
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

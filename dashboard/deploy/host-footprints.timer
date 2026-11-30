@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh read-only Dashboard directory allocations
+
+[Timer]
+OnBootSec=20s
+OnUnitInactiveSec=15min
+AccuracySec=5s
+Unit=microstructure-dashboard-footprints.service
+
+[Install]
+WantedBy=timers.target

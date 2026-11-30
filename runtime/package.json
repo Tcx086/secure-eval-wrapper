@@ -1,0 +1,27 @@
+{
+  "name": "continuous-discovery-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "22.23.2"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run --configLoader native tests",
+    "runtime": "tsx src/cli.ts foreground",
+    "l2:capture": "tsx src/cli.ts l2-capture",
+    "preflight": "tsx src/cli.ts preflight",
+    "prepare-research-run": "tsx src/cli.ts prepare-research-run",
+    "research-run": "tsx src/cli.ts research-run",
+    "benchmark:partition": "tsx scripts/benchmark-partition.ts",
+    "benchmark:raw-capture": "tsx scripts/benchmark-raw-capture.ts",
+    "benchmark:l2-persistence": "tsx scripts/benchmark-l2-persistence.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "vitest": "4.0.16"
+  }
+}

@@ -1,0 +1,30 @@
+.env
+.env.local
+.env.*.local
+node_modules/
+__pycache__/
+*.py[cod]
+target/
+dist/
+coverage/
+.vercel/
+.wrangler/
+.turbo/
+.vite/
+playwright-report/
+test-results/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Local research data. Keep only the placeholder.
+data/*
+!data/.gitkeep
+*.parquet
+*.jsonl
+*.jsonl.gz
+
+# Codex desktop working folders for this thread.
+work/
+outputs/

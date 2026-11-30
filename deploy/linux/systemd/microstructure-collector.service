@@ -1,0 +1,40 @@
+[Unit]
+Description=Microstructure foreground Collector owner
+After=network-online.target chrony.service srv-microstructure-hot.mount
+BindsTo=srv-microstructure-hot.mount
+AssertPathIsMountPoint=/srv/microstructure/hot
+Wants=network-online.target
+RequiresMountsFor=/srv/microstructure/hot
+
+[Service]
+Type=exec
+User=microstructure
+Group=microstructure
+WorkingDirectory=/opt/microstructure
+EnvironmentFile=/etc/microstructure/collector.env
+ExecStart=/usr/bin/env ${COLLECTOR_PYTHON} -B /opt/microstructure/runtime/scripts/linux_collector.py run --config ${COLLECTOR_CONFIG}
+ExecStopPost=/usr/bin/env ${COLLECTOR_PYTHON} -B /opt/microstructure/runtime/scripts/linux_collector.py finalize --config ${COLLECTOR_CONFIG}
+# Finite maintenance protection ceiling; the original native capture deadline remains authoritative.
+RuntimeMaxSec=26h
+RuntimeRandomizedExtraSec=0
+# TERM only the owner: ingestion stops first, persistence has time to drain.
+# At the deadline, or when the main process exits, systemd kills the whole cgroup.
+KillMode=mixed
+KillSignal=SIGTERM
+SendSIGKILL=yes
+TimeoutStopSec=150s
+Restart=no
+SuccessExitStatus=0
+LimitNOFILE=65536
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectControlGroups=yes
+Delegate=no
+ReadWritePaths=/var/lib/microstructure /srv/microstructure/hot
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:workstation-normalized-public-trade-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "venue", "market_type", "symbol", "instrument_id", "source", "source_channel", "source_event_key", "exchange_event_time", "received_time", "available_time", "timing_provenance", "side", "price", "size", "producer_release_identity"],
+  "properties": {
+    "schema_version": { "const": "workstation-normalized-public-trade-v1" },
+    "venue": { "enum": ["binance", "hyperliquid", "okx", "bybit", "bitget", "deribit"] },
+    "market_type": { "enum": ["spot", "perp"] },
+    "symbol": { "type": "string", "minLength": 1 },
+    "instrument_id": { "type": "string", "minLength": 1 },
+    "source": { "enum": ["websocket", "rest"] },
+    "source_channel": { "type": "string", "minLength": 1 },
+    "source_event_key": { "type": "string", "minLength": 1 },
+    "source_sequence": { "type": "integer", "minimum": 0 },
+    "source_ordinal": { "type": "integer", "minimum": 0 },
+    "exchange_event_time": { "type": "string", "format": "date-time" },
+    "received_time": { "type": "string", "format": "date-time" },
+    "available_time": { "type": "string", "format": "date-time" },
+    "timing_provenance": { "const": "OBSERVED_LIVE" },
+    "side": { "enum": ["buy", "sell"] },
+    "price": { "type": "number", "exclusiveMinimum": 0 },
+    "size": { "type": "number", "exclusiveMinimum": 0 },
+    "producer_release_identity": { "type": "string", "minLength": 1 }
+  }
+}

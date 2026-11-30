@@ -1,98 +1,28 @@
-﻿# ==============================
-# Private strategy and secrets
-# ==============================
-private/
+runtime-state/
+*.duckdb
+*.duckdb.wal
+*.parquet
+spool/
+logs/
+node_modules/
+__pycache__/
+.pytest_cache/
+dist/
+coverage/
+*.tmp
+*benchmark*.duckdb
+benchmark-catalog*/
 .env
 .env.*
 !.env.example
-*.key
-*.pem
-*.pfx
-*.p12
-*.crt
-*.cer
-*.der
-*.jks
-*.keystore
-*.kdbx
 
-# Common secret-like config files
-secrets.*
-credentials.*
-!open-core/src/secure_eval_wrapper/paper/credentials.py
-!open-core/src/secure_eval_wrapper/live/credentials.py
-config.local.*
-
-# ==============================
-# Python
-# ==============================
-__pycache__/
-*.py[cod]
-*$py.class
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.hypothesis/
-.tox/
-.nox/
-.coverage
-.coverage.*
-htmlcov/
-.eggs/
-*.egg-info/
-dist/
-build/
-site/
+local/
 .venv/
-venv/
-ENV/
-env/
-
-# ==============================
-# IDE / Editor
-# ==============================
-.vscode/
-.idea/
-*.iml
-*.suo
-*.user
-*.userosscache
-*.sln.docstates
-
-# ==============================
-# OS files
-# ==============================
-.DS_Store
-Thumbs.db
-Desktop.ini
-
-# ==============================
-# Logs / runtime artifacts
-# ==============================
-*.log
-*.out
-*.tmp
-*.temp
-*.pid
-open-core/output/
-var/cache/
-var/raw/
-var/tmp/
-var/logs/
-var/postgres/
-var/private/
-*.api-key
-*.apikey
-*.secret
-*.secrets
-raw_private_exports/
-private_exports/
-
-# ==============================
-# Delivery artifacts (optional)
-# Keep demo-run if you want; ignore heavy archives by default
-# ==============================
-*.zip
-*.tar
-*.tar.gz
-*.7z
+*.egg-info/
+build/
+var/
+.env
+phase4c4-1-*.json
+*.sqlite
+*.sqlite-*
+/research/

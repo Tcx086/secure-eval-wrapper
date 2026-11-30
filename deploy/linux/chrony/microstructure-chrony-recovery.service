@@ -1,0 +1,18 @@
+[Unit]
+Description=Restore Chrony source polling and report fresh synchronization
+After=chrony.service network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/libexec/microstructure-chrony-recovery.py
+StateDirectory=microstructure-chrony
+StateDirectoryMode=0700
+UMask=0077
+TimeoutStartSec=55
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
