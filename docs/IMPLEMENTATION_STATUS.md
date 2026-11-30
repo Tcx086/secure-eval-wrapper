@@ -1,6 +1,23 @@
 # Open edition implementation status
 
-## Completed
+## Current parity revision
+
+Strict/exploratory data access, matching trades and option BBO, acquisition
+renewal fixes, explicit dashboard health and the offline strategy workflow are
+implemented within the [documented limits](CAPABILITY_MATRIX.md).
+Full Python regression passed: 1,772 tests, 4 platform/fixture skips and 10
+subtests. Runtime 314, Workstation 323 and Dashboard 141 tests passed.
+See [verification](VERIFICATION.md) for cross-platform checks and publication
+status, and [parity](PARITY_REPORT.md) for deferred extraction decisions.
+
+## Previous published baseline
+
+The counts below belong to the previous release. Current parity work is recorded
+in [verification](VERIFICATION.md), [parity](PARITY_REPORT.md) and the
+[capability matrix](CAPABILITY_MATRIX.md). Deferred utility extraction and
+production qualification remain open.
+
+## Completed in the previous release
 
 - Clean-snapshot infrastructure import; no private Git history or real campaigns.
 - Portable Trade/L2 profiles, explicit capture configuration and portable V2 interpreters.

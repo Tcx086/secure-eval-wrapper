@@ -1,30 +1,49 @@
 {
   "schema_version": "open-edition-1",
   "project": "Microstructure Research Platform \u2014 Open Edition",
-  "status": "published_and_ci_validated",
-  "completed": [
-    "snapshot_import",
-    "private_campaign_exclusion",
-    "portable_profiles",
-    "explicit_capture_configuration",
-    "portable_v2_interpreters",
-    "offline_demo",
-    "fresh_install_and_isolated_import",
-    "python_full_regression",
-    "runtime_regression",
-    "workstation_regression",
-    "dashboard_regression",
-    "public_network_smoke",
-    "target_relocation",
-    "documentation_and_lockfiles",
-    "release_inventory_audit",
-    "hosted_ci",
-    "github_publication"
+  "status": "parity_hardening_locally_verified",
+  "todo": [
+    "Deferred generic utility extraction per parity inventory",
+    "Realistic execution and prospective validation per backlog"
   ],
-  "todo": [],
   "live_trading": false,
-  "public_network_tested": true,
-  "published": true,
-  "verification": ".project/verification.json",
-  "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/12"
+  "current_revision": {
+    "branch": "codex/open-platform-parity-hardening",
+    "parity_inventory": ".project/parity-inventory.json",
+    "verification": "docs/VERIFICATION.md",
+    "capabilities": "docs/CAPABILITY_MATRIX.md",
+    "production_qualified": false,
+    "generic_extraction_complete": false,
+    "local_verification": "PASS: full Python 1772 passed, 4 skipped, 10 subtests; see docs/VERIFICATION.md",
+    "public_network_tested": true,
+    "hosted_ci": "pending",
+    "published": false,
+    "public_network_scope": "Bounded read-only matching-trade/BBO connectivity and normalization; not durable capture or qualification"
+  },
+  "previous_release": {
+    "completed": [
+      "snapshot_import",
+      "private_campaign_exclusion",
+      "portable_profiles",
+      "explicit_capture_configuration",
+      "portable_v2_interpreters",
+      "offline_demo",
+      "fresh_install_and_isolated_import",
+      "python_full_regression",
+      "runtime_regression",
+      "workstation_regression",
+      "dashboard_regression",
+      "public_network_smoke",
+      "target_relocation",
+      "documentation_and_lockfiles",
+      "release_inventory_audit",
+      "hosted_ci",
+      "github_publication"
+    ],
+    "public_network_tested": true,
+    "published": true,
+    "verification": ".project/verification.json",
+    "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/12",
+    "scope": "Original open-edition release; not evidence for current revision"
+  }
 }

@@ -29,6 +29,20 @@ python -m backtest.factors.example --output ../microstructure-factor-demo
 python -m backtest.replay.example --output ../microstructure-backtest-demo
 ```
 
+完整离线工作流包含数据校验、因果回放、四种教学策略、费用核算、指标和只读 Dashboard：
+
+```powershell
+python -m examples.workflow --output ../offline-workflow
+node dashboard/research-server.mjs --research-root ../offline-workflow
+python -m examples.gap_research --output ../gap-workflow
+python -m examples.safety_boundaries
+```
+
+所有结果均为合成演示。成交模型不支持真实深度、排队、成交量约束或市场冲击。
+严格认证与允许断点的探索性读取有不同证据等级，探索性数据不能获得严格认证。
+参阅[平台指南](docs/PLATFORM_GUIDE.md)、[能力矩阵](docs/CAPABILITY_MATRIX.md)、
+[差异报告](docs/PARITY_REPORT.md)和[验证记录](docs/VERIFICATION.md)。
+
 ## 采集真实公开盘口
 
 ```powershell

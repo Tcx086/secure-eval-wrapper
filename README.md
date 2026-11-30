@@ -2,6 +2,9 @@
 
 [中文快速开始](README.zh-CN.md)
 
+[Platform guide](docs/PLATFORM_GUIDE.md) · [Capability matrix](docs/CAPABILITY_MATRIX.md) ·
+[Contributing](CONTRIBUTING.md) · [Verification](docs/VERIFICATION.md)
+
 公开行情采集、校验、持久化、因果回放和可复现研究的基础设施。
 This edition evolves the `secure-eval-wrapper` public repository into the
 Microstructure research infrastructure. It contains no private strategy library,
@@ -46,6 +49,12 @@ In PowerShell, use `npm.cmd` if your script execution policy blocks `npm.ps1`.
 The internal package name stays `microstructure-backtest` for import compatibility.
 
 ## First run: fully offline
+
+For a complete data-to-strategy-to-dashboard workflow, run
+`python -m examples.workflow --output ../offline-workflow`, then
+`node dashboard/research-server.mjs --research-root ../offline-workflow`.
+Open `http://127.0.0.1:8788`. Four teaching strategies share a synthetic portfolio;
+all results remain non-evidentiary. See the guide for gap and safety examples.
 
 ```sh
 python demo.py --output ../microstructure-demo
