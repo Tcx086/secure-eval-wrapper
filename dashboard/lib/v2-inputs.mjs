@@ -38,7 +38,8 @@ export function createV2Inputs(reader) {
       directory = opendirSync(actual);
       const names = [];
       for (let entry = directory.readSync(); entry; entry = directory.readSync()) {
-        if (names.length >= 512) throw Error('RECEIPT_LIMIT_EXCEEDED');
+        // shortcut: 8192 receipts / 64 MiB per 30s; use an incremental index before either budget is exhausted.
+        if (names.length >= 8192) throw Error('RECEIPT_LIMIT_EXCEEDED');
         names.push(entry.name);
       }
       const products = {}, seen = new Set(); let bytes = 0, observedAt = null;
@@ -46,7 +47,7 @@ export function createV2Inputs(reader) {
         if (!/^[a-f0-9]{64}\.json$/.test(name)) throw Error('INVALID_RECEIPT_NAME');
         const receipt = reader.read(root, `raw-receipts/${name}`);
         bytes += receipt.size ?? 0;
-        if (!receipt.available || bytes > 8 * 1024 * 1024 || receipt.data.schema_version !== 'v2-raw-landing-receipt-v1' || !Array.isArray(receipt.data.landing?.files)) throw Error('INVALID_OR_OVERSIZED_RECEIPTS');
+        if (!receipt.available || bytes > 64 * 1024 * 1024 || receipt.data.schema_version !== 'v2-raw-landing-receipt-v1' || !Array.isArray(receipt.data.landing?.files)) throw Error('INVALID_OR_OVERSIZED_RECEIPTS');
         for (const f of receipt.data.landing.files) {
           if (!Number.isSafeInteger(f.row_count) || f.row_count < 0 || typeof f.relative_path !== 'string') throw Error('INVALID_LANDING_COUNT');
           if (seen.has(f.relative_path)) continue;

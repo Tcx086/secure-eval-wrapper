@@ -121,7 +121,7 @@ export function createResearchModel({ researchRoot, now = Date.now } = {}) {
     cachedAt = clock;
     cycleBytes = reader.metrics.bytes_read;
     const result = { schema_version: 'research-dashboard-v1', title: 'RESEARCH / DEVELOPMENT DASHBOARD', captured_at: new Date(clock).toISOString(),
-      read_only: true, index_authority: 'DERIVED / REBUILDABLE', index_state: 'EMPTY', datasets: [], studies: [], trials: [], candidates: [], campaigns: [], portfolio_risk: [], issues: [], ledger_state: 'UNKNOWN',
+      read_only: true, index_authority: 'DERIVED / REBUILDABLE', index_state: 'EMPTY', datasets: [], studies: [], trials: [], candidates: [], campaigns: [], portfolio_risk: [], backtests: [], issues: [], ledger_state: 'UNKNOWN',
       inspection_state: 'UNKNOWN', contamination_state: 'UNKNOWN', next_step: 'Index existing published datasets, studies and candidate evidence.',
       verification: 'Artifact display only; no admission, engine execution or scientific recomputation.' };
     if (!researchRoot) { result.index_state = 'NOT_CONFIGURED'; return cached = result; }
@@ -138,7 +138,17 @@ export function createResearchModel({ researchRoot, now = Date.now } = {}) {
         if (!entry || typeof entry.id !== 'string' || entry.id.length > 160 || seen.has(`${entry.kind}:${entry.id}`)) throw new Error('DUPLICATE_OR_INVALID_ID');
         seen.add(`${entry.kind}:${entry.id}`);
         const root = contained(entry.path);
-        if (entry.kind === 'portfolio-risk') {
+        if (entry.kind === 'event-backtest') {
+          const manifest = read(root, 'manifest.json'), metrics = read(root, 'baseline/metrics.json');
+          if (!manifest.available || !metrics.available || manifest.sha256 !== entry.manifest_sha256
+              || metrics.sha256 !== entry.metrics_sha256 || manifest.data.run_id !== entry.id
+              || manifest.data.run_type !== 'event-backtest' || manifest.data.final_run_status !== 'COMPLETE'
+              || !manifest.data.labels?.includes('SYNTHETIC_EXECUTION_ONLY')) throw Error('BACKTEST_SCHEMA_OR_DIGEST');
+          result.backtests.push({id:entry.id, state:'SYNTHETIC_EXECUTION_ONLY', labels:manifest.data.labels,
+            metrics:bounded(metrics.data), assumptions:bounded(manifest.data.execution_assumptions),
+            verification:'PINNED_BYTES_CHECKED; NOT_RECOMPUTED; NOT_LIVE_QUALIFICATION'});
+        }
+        else if (entry.kind === 'portfolio-risk') {
           const manifest = read(root, 'manifest.json').data, source = read(root, 'risk-evidence.json');
           const doc = source.data, p = doc?.payload;
           if (!native(manifest) || !native(doc) || doc.evidence_id !== entry.id || manifest.evidence_id !== entry.id

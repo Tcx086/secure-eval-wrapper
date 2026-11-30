@@ -31,14 +31,7 @@ const remaining = (end, now) => {
 function workerCounts(health) {
   const workers = Array.isArray(health?.data?.worker_states) ? health.data.worker_states : null;
   if (workers === null) return { active_workers: null, connected_no_event_workers: null, failed_workers: null };
-  const snapshotAt = Date.parse(health.data?.timestamp);
-  const lastEvents = Object.entries(health.data?.last_event_by_lane ?? {});
-  const stateOf = worker => worker?.state === 'FAILED' && Number.isFinite(snapshotAt)
-    && lastEvents.some(([lane, timestamp]) => lane.startsWith(`${worker.venue}|${worker.market_type}|`)
-      && Math.abs(snapshotAt - Date.parse(timestamp)) <= HEALTH_GRACE)
-    ? 'CONNECTED_ACTIVE'
-    : worker?.state;
-  const count = state => workers.filter(worker => stateOf(worker) === state).length;
+  const count = state => workers.filter(worker => worker?.state === state).length;
   return {
     active_workers: count('CONNECTED_ACTIVE'),
     connected_no_event_workers: count('CONNECTED_NO_EVENTS'),

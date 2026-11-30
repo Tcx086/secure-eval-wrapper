@@ -8,7 +8,7 @@ import re
 import stat
 import subprocess
 
-DEFAULT_ROOT = Path('/var/lib/mce-alienware/mce-continuous-v1')
+DEFAULT_ROOT = Path('/var/lib/external-acquisition')
 UNITS = ('mce-continuous-v1-owner.service', 'mce-continuous-v1-guard.service', 'mce.slice')
 
 

@@ -11,12 +11,14 @@ export function createCollectorServer(options = {}) {
   const remote = createRemoteHealthReader({ url: options.remoteStatusUrl, token: options.remoteReadToken,
     collectorId: options.collectorId, now: options.now });
   return readOnlyServer({ assets: new Map([
+    ['/market-detail.js', ['market-detail.js', 'text/javascript']],
     ['/', ['collector-index.html', 'text/html']], ['/app.js', ['collector-app.js', 'text/javascript']],
     ['/microstructure-app.js', ['microstructure-app.js', 'text/javascript']], ['/ui.js', ['ui.js', 'text/javascript']],
     ['/collector.css', ['collector.css', 'text/css']],
     ['/styles.css', ['styles.css', 'text/css']], ['/microstructure.css', ['microstructure.css', 'text/css']],
   ]), async route(path) {
     if (path === '/api/collector' || path === '/api/dashboard') return { ...model().build(), mce: mce(), remote_health: await remote.read() };
+    if (path.startsWith('/api/collector/hourly/')) return model().hourlyHistory(path.slice('/api/collector/hourly/'.length));
     if (path === '/api/mce') return mce();
     if (path === '/api/collector/remote-health') return remote.read();
     if (path === '/api/collector/health') return model().build().health;

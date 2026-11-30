@@ -140,3 +140,13 @@ body.collector { background: #0e0e0d; color: #e2e2e2; font-family: Arial, Helvet
 .collector .mce-sources th small { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; }
 .collector .view-switch { flex-wrap: wrap; max-width: 100%; min-width: 0; flex-shrink: 1; }
 @media (max-width: 650px) { .collector .mce-grid { grid-template-columns: 1fr; } }
+
+.hourly-date-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: 1rem 0; }
+.hourly-date-controls input, .hourly-date-controls button { font: inherit; color: inherit; background: var(--panel, #202020); border: 1px solid #777; border-radius: .3rem; padding: .45rem .65rem; color-scheme: dark; }
+.hourly-date-controls button:disabled { opacity: .45; }
+.hourly-session-summary { border-left: 3px solid #888; padding-left: .8rem; }
+
+/* Keep source explanations readable inside the horizontally scrollable registry. */
+.mce-sources .source-explanation { min-width: 16rem; max-width: 24rem; white-space: normal; overflow-wrap: anywhere; }
+.collector .overview-metric { min-width: 0; overflow-wrap: anywhere; }
+.collector .mce-sources td small { display: block; margin-top: 4px; color: var(--muted); }

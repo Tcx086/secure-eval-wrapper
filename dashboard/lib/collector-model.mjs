@@ -1,6 +1,8 @@
+import { createHourlyHistory, hourlyHistoryScope } from './hourly-history.mjs';
 import { certificationHealth } from './certification-health.mjs';
 import { readContinuousContract } from "./continuous-contract.mjs";
 import { readSupplementary } from './supplementary-derivatives.mjs';
+import { readMarketDetail } from './market-detail.mjs';
 import { opendirSync, realpathSync } from 'node:fs';
 import { join, relative, dirname, basename } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -22,15 +24,16 @@ export function createCollectorModel({ stateRoot, runRoot, lifecycleRoot, public
   const sourceTelemetry = createSourceTelemetry();
   const storageObservation = createStorageObservation();
   const historyObservation = createRunHistory();
-  let prior, rates = {}, certDetails, certDetailsAt = -Infinity, certDetailsRoot;
+  const history = createHourlyHistory();
+  let prior, rates = {}, certDetails, certDetailsAt = -Infinity, certDetailsRoot, certDetailsContract;
   const read = (root, name, schema) => {
     if (!root) return null;
     const data = reader.read(root, name).data;
     return data && (!schema || data.schema_version === schema) ? data : null;
   };
   function certificationDetails(root, clock, contract) {
-    if (certDetails && root === certDetailsRoot && clock - certDetailsAt < 30000) return certDetails;
-    certDetailsAt = clock; certDetailsRoot = root;
+    if (certDetails && root === certDetailsRoot && contract?.start_ms === certDetailsContract && clock >= certDetailsAt && clock - certDetailsAt < 30000) return certDetails;
+    certDetailsAt = clock; certDetailsRoot = root; certDetailsContract = contract?.start_ms;
     const unavailable = { detail_state: 'UNKNOWN', latest_certified_interval: null, last_completion: null, unresolved: [], hourly: unavailableHours('WORKER_STATES_UNAVAILABLE') };
     if (!root) return certDetails = unavailable;
     let dir;
@@ -126,6 +129,7 @@ export function createCollectorModel({ stateRoot, runRoot, lifecycleRoot, public
       observed_at: cert?.as_of ?? null, sticky_failure: cert?.failure ?? null,
       blockers: bounded([...(terminal?.failures ?? []), ...(base.v2_observation?.readiness.blockers ?? [])]), note: 'Worker-reported counts; certificate contents are not reverified on poll.',
       ...certificationDetails(root, clock, v2) };
+    certification.history_scope = hourlyHistoryScope(v2);
     certification.operational = certificationHealth(reader, root, v2, cert, clock);
     clocks.certification_completion = freshness(certification.last_completion, clock, 3600000, 'last recorded COMPLETED worker state');
     const alerts = [...base.alerts];
@@ -198,6 +202,7 @@ export function createCollectorModel({ stateRoot, runRoot, lifecycleRoot, public
       throughput, certification, publications: publicationIndex, latest_publication: latest, freshness: liveClocks,
       source_lanes: sourceLanes, source_telemetry: nativeSources?.run_id === base.run.run_id ? bounded(nativeSources) : null,
       supplementary_derivatives: readSupplementary(process.env.DASHBOARD_DERIVATIVES_CONFIG, clock),
+      market_detail: readMarketDetail(process.env.DASHBOARD_MARKET_DETAIL_STATUS, clock),
       persistence: { ...base.persistence,
         trade_queue_rows: nativeSources ? sourceSnapshotFresh ? nativeSources.queue_rows ?? null : null : base.persistence.trade_queue_rows,
         trade_queue_bytes: nativeSources ? sourceSnapshotFresh ? nativeSources.queue_bytes ?? null : null : base.persistence.trade_queue_bytes,
@@ -234,5 +239,5 @@ export function createCollectorModel({ stateRoot, runRoot, lifecycleRoot, public
     result.build_ms = performance.now() - started;
     return result;
   }
-  return { build };
+  return { build, hourlyHistory: date => history(runtime.build().run_root, date, now()) };
 }
