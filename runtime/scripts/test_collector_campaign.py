@@ -161,7 +161,7 @@ class AutomaticRenewal(Continuous):
         self.gate=stack.enter_context(patch.object(campaign,'operational_gate'))
         stack.enter_context(patch.object(campaign,'execute',side_effect=lambda a,*_: 'a'*40 if 'rev-parse' in a else ''))
         stack.enter_context(patch('collector_build.verify',return_value={}))
-        stack.enter_context(patch('linux_storage.health',return_value={'result':'PASS'}))
+        self.storage=stack.enter_context(patch.object(campaign,'service_user',return_value=dict(returncode=0,stdout='{"result":"PASS"}',stderr='')))
         self.admission=stack.enter_context(patch('linux_collector.maintenance_admission',return_value={'result':'PASS'}))
         self.issue=stack.enter_context(patch.object(campaign.lease,'issue',return_value=dict(generation=2,expires_monotonic=614800)))
         self.state={}
@@ -174,6 +174,42 @@ class AutomaticRenewal(Continuous):
         self.assertEqual(self.state['maintenance_renewal']['result'],'PASS')
         campaign.automatic_renewal(self.config,self.state)
         self.issue.assert_called_once() # Rate-limited; status publication does not renew.
+
+    def test_storage_failure_never_issues_or_changes_lease(self):
+        self.setup_automatic()
+        for result in (dict(returncode=1,stdout='STORAGE_SERVICE_IDENTITY',stderr=''),
+                       dict(returncode=0,stdout='not json',stderr=''),
+                       dict(returncode=0,stdout='{"result":"FAIL"}',stderr=''),
+                       dict(returncode=0,stdout='[]',stderr='')):
+            with self.subTest(result=result):
+                self.state.pop('renewal_attempt_monotonic',None)
+                self.storage.return_value=result
+                campaign.automatic_renewal(self.config,self.state)
+                self.issue.assert_not_called()
+                self.admission.assert_not_called()
+                self.assertEqual(self.window['generation'],1)
+                self.assertEqual(self.state['maintenance_renewal']['result'],'BLOCKED')
+        self.state.pop('renewal_attempt_monotonic',None)
+        self.storage.side_effect=subprocess.TimeoutExpired('storage',15)
+        campaign.automatic_renewal(self.config,self.state)
+        self.issue.assert_not_called()
+        self.assertEqual(self.state['maintenance_renewal']['result'],'BLOCKED')
+
+    def test_public_status_is_readable_at_atomic_publication(self):
+        self.setup_automatic()
+        replace=os.replace
+        modes=[]
+        def observe(source,target):
+            if Path(target).name=='continuous-status.json':
+                modes.append(Path(source).stat().st_mode & 0o777)
+            return replace(source,target)
+        with patch.object(campaign.lease.os,'replace',side_effect=observe):
+            campaign.automatic_renewal(self.config,self.state)
+        self.assertEqual(modes,[0o644])
+
+    def test_storage_cli_uses_selected_config_without_write_probe(self):
+        self.setup_automatic();campaign.automatic_renewal(self.config,self.state)
+        self.storage.assert_called_once_with(self.config,str(campaign.REPO/'backtest/discovery/data/linux_storage.py'),timeout=15)
 
     def test_manual_renewal_cannot_skip_capture_or_maintenance_admission(self):
         self.setup_automatic()
@@ -245,5 +281,25 @@ class SupplementaryLifecycleTests(unittest.TestCase):
             with patch.object(campaign,'execute') as execute:
                 campaign.supplementary_start(config,{})
                 execute.assert_not_called()
+
+class RenewalAdapterParity(unittest.TestCase):
+    def test_public_renewal_retains_storage_identity_and_maintenance_gates(self):
+        config=dict(template=dict(expected_commit='a'*40))
+        with patch.object(campaign,'operational_gate'), patch.object(campaign,'execute',side_effect=['a'*40,'']), \
+             patch('collector_build.verify') as build, patch('renewal_storage.storage_admission') as storage, \
+             patch('linux_collector.maintenance_admission') as maintenance:
+            campaign.renewal_admission(config)
+            build.assert_called_once_with(campaign.REPO,'a'*40)
+            storage.assert_called_once_with(config,campaign.service_user,campaign.REPO)
+            self.assertTrue(maintenance.call_args.kwargs['active'])
+
+    def test_public_renewal_storage_failure_stops_admission(self):
+        config=dict(template=dict(expected_commit='a'*40))
+        with patch.object(campaign,'operational_gate'), patch.object(campaign,'execute',side_effect=['a'*40,'']), \
+             patch('collector_build.verify'), patch('renewal_storage.storage_admission',side_effect=ValueError('identity')), \
+             patch('linux_collector.maintenance_admission') as maintenance:
+            with self.assertRaisesRegex(ValueError,'identity'):
+                campaign.renewal_admission(config)
+            maintenance.assert_not_called()
 
 if __name__=='__main__':unittest.main()

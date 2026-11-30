@@ -126,7 +126,7 @@ class FixtureBoundary:
             if load_state != 'loaded':
                 raise UnsafeFixture('Dependency cannot be inspected: ' + name)
             if any(values[field] != 'none' for field in ACTION_FIELDS):
-                raise UnsafeFixture('Non-default manager action refused: ' + name)
+                raise UnsafeFixture('Non-default manager action refused: ' + ' -> '.join(trail))
             if any(values[field] not in ('replace', 'fail') for field in ('OnFailureJobMode', 'OnSuccessJobMode')):
                 raise UnsafeFixture('Unsafe handler job mode refused: ' + name)
             if identity != name:

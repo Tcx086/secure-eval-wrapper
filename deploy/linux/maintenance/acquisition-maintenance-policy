@@ -28,7 +28,7 @@ except (OSError, ValueError, SyntaxError):
     LEASE_AVAILABLE = False
 
 # The existing Factory consumer above is deliberately unchanged.
-MCE_CONSUMER_SHA256 = 'ef863bfd89252c785cc838faef4b4692d50423040b3989a4c0fd788c1a1a684a'
+MCE_CONSUMER_SHA256 = 'dc7c66f39661249b9ef9b8cb702ffaa23abaf50daf3e271a9a10acf7a602b9ba'
 
 
 def load_mce_consumer(path=None):

@@ -255,8 +255,10 @@ class SystemdTests(unittest.TestCase):
         bad = 'maintenance-negative-unsafe-' + token + '.service'
         paths = {unit: Path('/run/systemd/system') / unit for unit in (sentinel, safe, bad)}
         self.assertFalse(any(path.exists() or path.is_symlink() for path in paths.values()))
+        # Avoid system.slice's implicit shutdown conflicts on newer systemd.
+        # The root slice adds no service activation or shutdown dependencies.
         def definition(unit, extra='', command='/usr/bin/true', service_type='oneshot'):
-            paths[unit].write_text('[Unit]\nDefaultDependencies=no\n' + extra + '\n[Service]\nType=' + service_type + '\nExecStart=' + command + '\n')
+            paths[unit].write_text('[Unit]\nDefaultDependencies=no\n' + extra + '\n[Service]\nSlice=-.slice\nStandardOutput=null\nStandardError=null\nType=' + service_type + '\nExecStart=' + command + '\n')
             subprocess.run(['systemctl', 'daemon-reload'], check=True, timeout=15)
         try:
             definition(sentinel, command='/usr/bin/sleep 120', service_type='simple')

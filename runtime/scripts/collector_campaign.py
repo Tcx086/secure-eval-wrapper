@@ -368,8 +368,8 @@ def renewal_admission(config):
     require(not execute(['git','-c',f'safe.directory={REPO}','-C',str(REPO),'status','--porcelain']),'renewal source drift')
     from collector_build import verify
     verify(REPO,config['template']['expected_commit'])
-    import linux_storage
-    require(linux_storage.health(config['template'])['result']=='PASS','renewal storage identity failed')
+    from renewal_storage import storage_admission
+    storage_admission(config, service_user, REPO)
     from linux_collector import maintenance_admission
     maintenance_admission(dict(duration_ms=60000,shutdown_seconds=120,service_unit=TARGET),active=True)
 
@@ -406,8 +406,8 @@ def automatic_renewal(config, state):
     if config.get('supplementary_derivatives'):
         health['maintenance_review'] = trusted(config['authorization']).get('maintenance_review')
     health['at']=now()
-    atomic_save(lease.PATH.with_name('continuous-status.json'),health)
-    os.chmod(lease.PATH.with_name('continuous-status.json'),0o644)
+    # Publish with read permissions already set; readers must never see mode 0600.
+    lease.save(lease.PATH.with_name('continuous-status.json'),health)
     if window['stop_monotonic']-mono > settings['before_seconds']: return
     if mono-state.get('renewal_attempt_monotonic',-1e30) < settings['retry_seconds']: return
     state['renewal_attempt_monotonic']=mono

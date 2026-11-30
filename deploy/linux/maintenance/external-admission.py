@@ -72,7 +72,7 @@ def main():
     else:
         if not re.fullmatch(r'[A-Za-z0-9_.-]+', args.run_id or ''):
             raise ValueError('Require an exact MCE run identifier')
-        current = read_trusted(Path('/var/lib/mce-alienware/duration-v1/specs') / (args.run_id + '.json'))
+        current = read_trusted(Path('/var/lib/external-acquisition/specs') / (args.run_id + '.json'))
         prefix = 'mce-duration@' if args.kind == 'mce-worker' else 'mce-duration-guard@'
         if not args.unit.startswith(prefix) or (not args.readiness and args.unit != prefix + args.run_id + '.service'):
             raise ValueError('Unexpected MCE service family')

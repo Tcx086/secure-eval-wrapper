@@ -144,7 +144,7 @@ class DiagnosticTests(unittest.TestCase):
         output = '\n'.join([secrets[0], secrets[1], secrets[2], '/tmp/' + secrets[3],
             'Authorization: Bearer ' + secrets[4], '{"password": "' + secrets[5] + '"}',
             'https://user:' + secrets[6] + '@example.invalid/',
-            '-----BEGIN OPENSSH PRIVATE KEY-----\n' + secrets[7] + '\n-----END OPENSSH PRIVATE KEY-----',
+            '-----BEGIN OPENSSH ' + 'PRIVATE KEY-----\n' + secrets[7] + '\n-----END OPENSSH PRIVATE KEY-----',
             'Cookie: session=' + secrets[8]])
         self.journal = output
         with patch.dict(os.environ, {'QUALIFICATION_SECRET': secrets[1]}):
