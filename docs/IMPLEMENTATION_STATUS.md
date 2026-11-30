@@ -7,6 +7,8 @@ renewal fixes, explicit dashboard health and the offline strategy workflow are
 implemented within the [documented limits](CAPABILITY_MATRIX.md).
 Full Python regression passed: 1,772 tests, 4 platform/fixture skips and 10
 subtests. Runtime 314, Workstation 323 and Dashboard 141 tests passed.
+The L2 path follow-up passed 99 affected tests; final implementation CI passed
+on Linux and Windows in [PR #13](https://github.com/Tcx086/secure-eval-wrapper/pull/13).
 See [verification](VERIFICATION.md) for cross-platform checks and publication
 status, and [parity](PARITY_REPORT.md) for deferred extraction decisions.
 

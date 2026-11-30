@@ -31,7 +31,7 @@
     },
     {
       "path": ".project/implementation_status.json",
-      "sha256": "01928192e4d829864084258c2680644210d0e22a3e8c31f310458cdc328177a1"
+      "sha256": "3e30f4019674fcf58456366a5069fdecb60129fde36e6de66b81a442e3cc0fef"
     },
     {
       "path": ".project/parity-inventory.json",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CONTRIBUTING.md",
-      "sha256": "2034bd6bb27c58195a62a5b00634f1f9a0f65654506adee780d622489315a05b"
+      "sha256": "caf8086d6de6c00678d5c116daa84132aedc89b6271e335d7d88f8be439b2c22"
     },
     {
       "path": "LICENSE",
@@ -1967,7 +1967,7 @@
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
-      "sha256": "3f1917dee233affe62bbd1847369da3b17364be9a391f32f1599cd3ee150b655"
+      "sha256": "f84eb95a7d9b9d0e23ffd9f3dec0444c36ab507128dd47a23de22bc170dddd66"
     },
     {
       "path": "docs/LEGACY_EVALUATION.md",
@@ -1999,7 +1999,7 @@
     },
     {
       "path": "docs/VERIFICATION.md",
-      "sha256": "88cef1a1fca275fe6dda48ceb023264aacd8ac975760da8972b286a400435571"
+      "sha256": "0b35b1cb229f984588ce2efd2046b5f73e558ac32ae53ef8e216d64078ff9a16"
     },
     {
       "path": "examples/__init__.py",

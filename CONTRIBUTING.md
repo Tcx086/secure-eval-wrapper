@@ -9,6 +9,8 @@ and the affected regression suites. Use a short external temporary directory on
 Windows. Run `python check.py --full` for the full Python suite. Linux maintenance
 tests require Linux and must use synthetic fixtures; never enable production
 services to run unit tests. Default CI has no exchange connections.
+On Windows, use a root such as `E:/ms-test`; the system temporary directory can
+be too long for capture fixtures, and the production path budget is not bypassed.
 
 For correctness fixes, add a failing regression first. Include the root cause,
 before/after behavior and actual commands/results in the PR. Keep errors,

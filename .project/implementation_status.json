@@ -14,9 +14,13 @@
     "capabilities": "docs/CAPABILITY_MATRIX.md",
     "production_qualified": false,
     "generic_extraction_complete": false,
-    "local_verification": "PASS: full Python 1772 passed, 4 skipped, 10 subtests; see docs/VERIFICATION.md",
+    "local_verification": "PASS: full Python before CI portability follow-up 1772 passed/4 skipped/10 subtests; affected follow-up 99 passed/2 skipped; see docs/VERIFICATION.md",
     "public_network_tested": true,
-    "hosted_ci": "pending",
+    "hosted_ci": {
+      "status": "PASS",
+      "implementation_commit": "e0d1cec7bd7e1f127eab2e83fd7fd0d3ce8379a9",
+      "run": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46467070770"
+    },
     "published": true,
     "public_network_scope": "Bounded read-only matching-trade/BBO connectivity and normalization; not durable capture or qualification",
     "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/13"

@@ -22,7 +22,7 @@ them into a single unique-test total.
 | `python -m unittest test_configure test_demo -v` | 5 | 0 | 0 |
 | `python -m unittest discover -s scripts -p 'test_*.py' -v` | 7 | 0 | 0 |
 | `python check.py --temp-root <short-external-directory>` | PASS | 0 | platform skips below |
-| Data/snapshot/replay Python subset inside `check.py` | 149 | 0 | 0 |
+| Expanded data/replay/storage Python subset inside `check.py` | 238 | 0 | 2 |
 | New gap/detail/execution/workflow Python subset (Windows) | 57 + 10 subtests | 0 | 0 |
 | Same subset in the fresh Linux environment | 57 + 10 subtests | 0 | 0 |
 | Engine/event/replay-boundary/metrics focused regression | 89 | 0 | 0 |
@@ -114,7 +114,11 @@ The next run passed Ubuntu but exposed Windows test temp-path budgets, filesyste
 timeouts, the analogous L2 root-canonicalization defect and a delayed rejection
 handler in a test. Their focused regressions passed; CI uses short external
 paths and retains the 10,000-cycle stress test with a longer Windows harness
-deadline. The corrected hosted rerun is pending. The workflow installs
+deadline. Both **Ubuntu and Windows passed** on implementation commit
+`e0d1cec7bd7e1f127eab2e83fd7fd0d3ce8379a9` in
+[GitHub Actions run 46467070770](https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46467070770).
+Subsequent evidence-only commits do not change the tested implementation; their
+latest checks are attached to the PR. The workflow installs
 from scratch, builds, exercises offline examples and regression suites on
 Linux/Windows, and runs full Python regression on weekly/manual invocations.
 Logs and synthetic outputs are retained outside Git.
