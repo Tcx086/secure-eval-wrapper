@@ -73,7 +73,7 @@ class MarketStateView:
 
 
 class MarketState:
-    def __init__(self, *, stale_after_us: int, max_instruments: int, max_book_levels: int):
+    def __init__(self, *, stale_after_us: int, max_instruments: int, max_book_levels: int, liquidity=None):
         self.stale_after_us = stale_after_us
         self.max_instruments = max_instruments
         self.max_book_levels = max_book_levels
@@ -82,6 +82,7 @@ class MarketState:
         self.book_status = {}
         self.watermarks = {}
         self.quality_counts = defaultdict(int)
+        self.liquidity = liquidity
 
     @staticmethod
     def _local_order(events):
@@ -147,6 +148,8 @@ class MarketState:
                         self.book_status[instrument] = (event.available_time, quality, reasons)
                     if result["reason"]:
                         self.quality_counts[result["reason"]] += 1
+                    if self.liquidity is not None:
+                        self.liquidity.observe(event, book, healthy=quality is QualityStatus.HEALTHY)
                 else:
                     key = event.kind
                     if isinstance(event.fact.payload, ReferencePricePayload):

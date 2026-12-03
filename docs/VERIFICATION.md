@@ -1,8 +1,36 @@
 # Verification record — 2026-11-30
 
+## Main closure and strict IOC slice — 2026-12-02
+
+PR #13 merged as `9d30078fea1c5ad70ca392bce26fd4afb460f9d7` after owner
+residual-risk acceptance. Its first main CI failed only the unchanged Workstation
+dependency audit after GHSA-37g9-w4hg-h9qr was indexed. PR #14 updated ws to 8.23.1.
+Main commit `240f86769285a8fe24b94fe33f56e27ccc93004e` passed both operating systems
+in [run 47031888512](https://github.com/Tcx086/secure-eval-wrapper/actions/runs/47031888512);
+both checkout logs identify this actual commit. Python targeted tests: 297 passed
+plus 10 subtests each; Workstation 323 each. Runtime: Windows 314/1 skip, Linux
+300/15 skips. Dashboard: Windows 141, Linux 142. Matching-detail: Windows 6,
+Linux 7, with platform durability/refusal skips. Linux operations: 268 passed,
+17 skips, 186 subtests. Both npm audits reported zero vulnerabilities. This normal
+push workflow is targeted CI, not a fresh full Python regression.
+
+Strict IOC local evidence: 33 synthetic tests pass, including independent random
+depth-consumption recurrence, competing strategies, repeated orders, reconnect
+and snapshot non-refill, causal delay, deterministic replay, failure/retry,
+partial fills, linear multipliers, Decimal fee reconciliation and shared capital.
+The affected strict/replay/boundary/synthetic-engine group passed all 159 tests.
+The installed offline example produces native quantities 0.8, 0.2, 0 from one
+unit of visible depth. The frozen legacy example's decisions/fills/trades/equity/
+metrics/audits compare unchanged against the pre-change main baseline.
+
+The implementation PR will record final exact-SHA full Linux/Windows workflow
+results, failed attempts and skip reasons after source freeze. These local
+focused results do not substitute for that full run. No live orders or production
+Collector operations were used.
+
 ## Final acceptance gate (PR #13)
 
-The acceptance decision and historical boundary blocker are recorded in
+The acceptance decision and now-closed historical boundary finding are recorded in
 [ACCEPTANCE.md](ACCEPTANCE.md). The earlier results below are historical evidence,
 not the final-head full regression result. The first full rerun on `1ce13b7`
 was deliberately interrupted when acceptance found the archive durability defect;

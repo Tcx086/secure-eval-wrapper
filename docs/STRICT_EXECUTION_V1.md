@@ -1,9 +1,77 @@
 # Strict Execution Engine V1 — design baseline
 
-Status: DESIGN ONLY. This PR does not implement these contracts. The existing
-price proxy remains `SYNTHETIC_DELAYED_LAST_TRADE_V1`; it must never acquire a
-strict label through configuration alone. V1 is an offline execution model,
-not an order gateway or a claim that historical liquidity was fillable.
+Status: FIRST BOUNDED SLICE IMPLEMENTED: `CONSERVATIVE_L2_IOC_V1`.
+The existing price proxy remains the default `SYNTHETIC_DELAYED_LAST_TRADE_V1`.
+The broader contracts below are still a design baseline, not all shipped APIs.
+This is an offline execution model, not an order gateway or evidence of fillability.
+
+## Implemented depth/IOC slice
+
+Run `python -m examples.strict_execution` from the installed repository. The
+synthetic book contains one contract; orders for 0.8, 0.8 and 0.8 across two
+strategies fill 0.8, 0.2 and 0. The remainder is canceled, never carried silently.
+The example's metadata is synthetic, not a current exchange specification.
+
+Public entry points reuse `EventBacktestEngine` and `ReplayConfig`:
+
+- Set `execution_profile=STRICT_L2_PROFILE` and supply immutable
+  `LinearInstrumentSpec(instrument, quantity_unit, lot_size, tick_size,
+  base_multiplier, metadata_id)` records through `strict_instruments`.
+  Native depth and order quantity must share the declared unit; the multiplier
+  converts native quantity to base quantity. Metadata is caller supplied and
+  bound into run/checkpoint identity; this slice does not discover or certify it.
+- Emit `EventDecision(..., execution_profile=STRICT_L2_PROFILE, quantity="...",
+  limit_price=None)` for market IOC, or an explicit decimal limit for limit IOC.
+  `ENTER_LONG`, `ENTER_SHORT`, `EXIT` and `REDUCE` are supported. Close before
+  reversing. Legacy quantity fractions, implicit scaling and proxy slippage reject.
+- One `SharedLiquidityBudget` belongs to the entire run, across all strategies
+  and orders, keyed by full instrument identity, side and price. Separate runs
+  model separate scenarios; they do not share an external liquidity service.
+  Native `ReplayBook` remains read-only to execution. Matching trades/BBO never
+  mint depth or act as a fallback price.
+
+For visible size Q and remaining capacity R, the first trusted book seeds R=Q.
+After consuming F, R becomes R-F. Each continuous, trusted native delta updates
+`R = max(0, min(Q_new, R_old + Q_new - Q_old))`. Only the observed positive size
+increment replenishes capacity. Every native fact in a cohort is processed;
+decreases followed by increases cannot disappear in a final-book projection.
+Snapshots, new cycles/hours and recovery use `R=min(R_old,Q_new)`, with zero
+capacity for newly encountered levels. They cannot reset spent capacity. This
+deliberately understates availability after a recovery until trusted increments
+arrive. Removed levels retain bounded tombstones; bounds fail closed, never evict
+spent history. Duplicate/conflicting facts reject at replay admission.
+
+Existing causal scheduling orders arrivals by arrival time, decision time and
+stable action ID. This deterministic tie policy is not exchange queue priority.
+Depth walks best to worst, obeying lot, tick and limit constraints. Missing,
+stale or untrusted books cancel the IOC without fills. Terminal receipts contain
+requested, filled and canceled native quantities plus per-level source claims.
+
+The existing `Ledger` applies complete Decimal fill batches atomically and
+idempotently before the single-threaded capacity commit. Repeated order receipts
+cannot spend again. Partial additions/exits allocate entry fees; explicit linear
+contract multipliers bind price, base quantity and notional. Arithmetic uses 128
+digits; reconciliation uses Decimal with a 100-significant-digit tolerance for
+recurring weighted averages. Display metrics remain approximate floats. No new
+portfolio ledger or collector is introduced.
+
+All strategies share one unlevered gross-exposure capital cap including spread
+and execution fees; it is not a margin/custody solvency model. Fresh trusted book
+midpoints are modeled marks. Missing/stale marks leave valuation unavailable,
+retain inventory and block new capital allocation. Entry/exit fees are included;
+funding, borrowing, settlement and FX are not. Artifacts set
+`economics_complete=false`, mask complete-net performance metrics, and retain
+fee-only accounting diagnostics. Decimal economic evidence is serialized as
+strings in JSON/Parquet; native claims are in `events/execution-arrivals.json`
+and `audit/liquidity.json`.
+
+The existing bounded replay-from-anchor checkpoint includes liquidity,
+tombstones, receipts and ledger state in its digest. Resume reconstructs the
+same history and rejects divergence; this is not a live durable-order journal.
+Tests cover competing strategies, successive orders, partial fills, net depth
+changes, recovery, causal latency, replay/retry, failures, fees and capital.
+Strict candle execution, intrabar ambiguity, resting queues, GTC/DAY, stops,
+cancel races, impact and complete instrument economics remain below as future work.
 
 ## Reuse and compatibility
 

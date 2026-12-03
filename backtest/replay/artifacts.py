@@ -2,6 +2,7 @@
 from backtest.engine.artifacts import atomic_json, canonical_digest, utc_now
 from backtest.validation.standard import ValidationStandard
 from .contracts import CHECKPOINT_POLICY, COHORT_POLICY, EXECUTION_PROFILE, REPLAY_VERSION
+from backtest.execution.liquidity import STRICT_L2_PROFILE
 
 
 def write_event_run(store, result, *, verified):
@@ -30,6 +31,14 @@ def write_event_run(store, result, *, verified):
                  "delay_microseconds": config["delay_microseconds"], "final_liquidation": False,
                  "price_policy": "fresh healthy unambiguous latest trade at arrival; otherwise reject",
                  "mark_policy": "last usable trade; staleness remains explicit in state"}
+    if identity["execution_profile"] == STRICT_L2_PROFILE:
+        execution.update(profile=STRICT_L2_PROFILE, fidelity="CONSERVATIVE_NATIVE_L2_IOC",
+                         economics_complete=False, cost_scope="EXECUTION_FEES_ONLY",
+                         quantity_policy="explicit native units and linear base multiplier",
+                         price_policy="trusted visible depth with one shared consumed-capacity overlay",
+                         mark_policy="fresh trusted midpoint; absent/stale marks unavailable",
+                         capital_policy="shared unlevered gross-exposure cap; not margin/custody solvency",
+                         unsupported=["CANDLES", "RESTING_QUEUE", "GTC", "STOPS", "IMPACT", "COMPLETE_INSTRUMENT_ECONOMICS"])
     source_hashes = {s["strategy_id"]: s["source_hashes"] for s in strategies}
     manifest = {
         "schema_version": 1, "run_id": store.derive_run_id("event-backtest", identity),
@@ -67,6 +76,8 @@ def write_event_run(store, result, *, verified):
     atomic_json(path / "inputs" / "instruments.json", instruments)
     atomic_json(path / "audit" / "causal-ordering.json", result.causal_audit)
     atomic_json(path / "audit" / "replay-quality.json", result.quality_audit)
+    if "liquidity" in result.quality_audit:
+        atomic_json(path / "audit" / "liquidity.json", result.quality_audit["liquidity"])
     atomic_json(path / "correctness" / "accounting-reconciliation.json", result.accounting_audit)
     atomic_json(path / "events" / "decision-events.json", result.decisions)
     atomic_json(path / "events" / "execution-arrivals.json", result.arrivals)

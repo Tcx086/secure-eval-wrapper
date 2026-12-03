@@ -3,15 +3,22 @@
 Each item needs a separate design review and synthetic regression suite before
 any production claim. No live order permissions are added by this backlog.
 
-## Current release blocker
+## Closed release blockers
 
-A-01 / P0: resolve historical public path/host metadata exposure under an
-owner-approved disposition; verify affected history/hosted references, then
-repeat acceptance. Exact locations remain local. A-02 / P0 archive parent
+A-01: closed by owner residual-risk acceptance after distinguishing pre-existing
+public material from import metadata; PR #13 was explicitly authorized and merged.
+Exact locations remain local. A-02 / P0 archive parent
 durability was fixed with a failing-then-passing POSIX regression. See
 [acceptance](ACCEPTANCE.md). No excluded-file P0/P1 migration is required.
 
 ## Next milestone
+
+The first `CONSERVATIVE_L2_IOC_V1` slice now implements shared native-depth
+consumption, causal market/limit IOC, partial fills, linear unit conversion,
+idempotent fee accounting and checkpoint conservation. Remaining P1 volume
+work concerns candles/participation models; remaining lifecycle work concerns
+resting orders/cancellation. Complete funding/borrow/FX economics remains open.
+Do not infer exchange fillability from this conservative historical model.
 
 The P1 execution rows below are priorities for the next milestone, not blockers
 for this explicitly bounded proxy release. The

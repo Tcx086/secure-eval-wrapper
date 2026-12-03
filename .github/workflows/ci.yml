@@ -44,8 +44,9 @@ jobs:
       - run: python -m examples.workflow --output '${{ runner.temp }}/offline-workflow'
       - run: python -m examples.gap_research --output '${{ runner.temp }}/gap-workflow'
       - run: python -m examples.safety_boundaries
+      - run: python -m examples.strict_execution
       - if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
-        run: python -m pytest backtest/tests/test_microstructure_data.py backtest/tests/test_active_part_index.py backtest/tests/test_event_replay.py backtest/tests/test_replay_boundary_causality.py backtest/tests/test_data_access.py backtest/tests/test_market_detail.py backtest/tests/test_execution_boundaries.py backtest/tests/test_offline_workflow.py backtest/tests/test_l2_persistence.py backtest/tests/test_v2_preparation.py backtest/tests/test_personal_trust.py -q --basetemp '${{ runner.temp }}/p'
+        run: python -m pytest backtest/tests/test_microstructure_data.py backtest/tests/test_active_part_index.py backtest/tests/test_event_replay.py backtest/tests/test_replay_boundary_causality.py backtest/tests/test_data_access.py backtest/tests/test_market_detail.py backtest/tests/test_execution_boundaries.py backtest/tests/test_strict_execution.py backtest/tests/test_offline_workflow.py backtest/tests/test_l2_persistence.py backtest/tests/test_v2_preparation.py backtest/tests/test_personal_trust.py -q --basetemp '${{ runner.temp }}/p'
       - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: python -m pytest backtest/tests -q --basetemp '${{ runner.temp }}/p'
       - run: npm test --prefix workstation

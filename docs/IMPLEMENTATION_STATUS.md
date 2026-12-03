@@ -1,19 +1,40 @@
 # Open edition implementation status
 
+## Strict execution V1: first bounded slice
+
+`CONSERVATIVE_L2_IOC_V1` is opt-in and implemented on the existing native book,
+causal replay and portfolio ledger. Strategies and successive IOC orders share
+one remaining-depth budget; snapshots/recovery never recreate spent capacity.
+Explicit linear instrument units, lot/tick/multiplier, depth walking, partial
+fills, fees, shared capital, idempotent receipts and checkpoint conservation are
+covered by synthetic tests. The default proxy stays unchanged.
+
+Local strict tests: 33 passed; affected replay/engine suite: 159 passed.
+Final exact-HEAD full CI evidence will be recorded
+in the implementation PR. Do not infer full-suite completion from focused tests.
+Run `python -m examples.strict_execution` for the two-strategy conservation example.
+Missing/stale valuation stays unavailable; full-net performance is masked because
+funding/borrow/settlement/FX are incomplete. Candle/queue/full lifecycle work is
+still in the [design and capability boundaries](STRICT_EXECUTION_V1.md).
+
 ## Post-merge dependency maintenance
 
 PR #13 merged as `9d30078`. Its Linux/Windows functional checks passed, but
 the newly indexed GHSA-37g9-w4hg-h9qr advisory failed the unchanged low-threshold
 workstation audit. The collector now requires patched `ws >=8.23.1` within
-major 8 and the lockfile pins 8.23.1. Main CI revalidation follows this patch;
-the previous exact-HEAD acceptance below remains a historical checkpoint.
+major 8 and the lockfile pins 8.23.1. PR #14 merged as `240f867`; its exact main
+commit passed Linux and Windows in
+[run 47031888512](https://github.com/Tcx086/secure-eval-wrapper/actions/runs/47031888512).
+The previous exact-HEAD acceptance below remains a historical checkpoint.
 
-## Current parity revision
+## Merged parity revision (PR #13)
 
-Final acceptance is **BLOCKED** by historical public metadata exposure. The
+Final acceptance is **READY_WITH_NON_BLOCKING_LIMITATIONS**. A-01 closed after
+publication-attribution review and owner residual-risk acceptance; the owner
+subsequently instructed merging PR #13. The
 archive parent-directory durability defect found during acceptance is fixed
 and regression-tested. All 89 deferred items are dispositioned; strict
-execution V1 is design-only. See [acceptance](ACCEPTANCE.md) and
+execution V1 was design-only at this historical checkpoint. See [acceptance](ACCEPTANCE.md) and
 [design](STRICT_EXECUTION_V1.md). Final exact-HEAD regression evidence is
 recorded in PR #13 after source freeze; earlier counts below are historical.
 
