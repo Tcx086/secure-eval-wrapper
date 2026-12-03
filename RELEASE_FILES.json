@@ -23,7 +23,7 @@
     },
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "fcde99664bfed8a50295238b0e85b52309d6933d79583b9e98b187d0ebc244b7"
+      "sha256": "ffc40654acbeb03c5b66b479f41434478c1d2362c785a166ce41d05d141eb613"
     },
     {
       "path": ".gitignore",
@@ -35,7 +35,7 @@
     },
     {
       "path": ".project/implementation_status.json",
-      "sha256": "c06f937179fe194dd62c30aab224e73f89d4a5e857cf6a52ebdb5bda07a548be"
+      "sha256": "cefa44e4fd30ec4e27437b67e249d417ff72c7da3f819fe843201acfc3e2a196"
     },
     {
       "path": ".project/parity-inventory.json",
@@ -51,7 +51,7 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "fbb37d04fc3fcce413e61e5ce126b9138bd7e5fc1185b266356c7a488474e45d"
+      "sha256": "9439130aba7a3af6d349afe80c8dbc53c1a8b0566a5df1aabeec43d0e1d15e10"
     },
     {
       "path": "CONTRIBUTING.md",
@@ -922,6 +922,10 @@
       "sha256": "48a7c3492cb5e1d7dc1fb0ec89f8ec12120f3c7f3fc52ebcf763d36b727b59ec"
     },
     {
+      "path": "backtest/execution/liquidity.py",
+      "sha256": "cf799ac6bfedde68a8b207b564f06e86258fce849611f16ce5933e7496817a07"
+    },
+    {
       "path": "backtest/execution/simulator.py",
       "sha256": "ce1fcb8ea68d6f7dfcd107df1d59f8ad10d970116f1c80de49ac7ea96b2a2273"
     },
@@ -971,7 +975,7 @@
     },
     {
       "path": "backtest/portfolio/ledger.py",
-      "sha256": "9f3e83191a1973adc539725b6db1dabd7ef44f7d8de7900f21058e905e6f3332"
+      "sha256": "896bc3d2d4077bf8197b5d147d1036e6c310d037e24a869d91437a553e6ad5cf"
     },
     {
       "path": "backtest/pyproject.toml",
@@ -983,15 +987,15 @@
     },
     {
       "path": "backtest/replay/artifacts.py",
-      "sha256": "3cfa64a36e70c329e3f914223bfdb9a9a63df8f06b84f1dbd346da87a23ae41f"
+      "sha256": "b3425cf2e463e6ef8504158e2bf901119a33e15558956d0aa4bbd35edc79f803"
     },
     {
       "path": "backtest/replay/contracts.py",
-      "sha256": "876120f1031b5b6f2b7f9427fe6b55f9c4a108725d4f87091daf379017161dff"
+      "sha256": "1ad85f83ed46f01bfa92e2cfa7774f66c0aadbb41f2638159ae4c55e186f79f8"
     },
     {
       "path": "backtest/replay/event_runner.py",
-      "sha256": "b101e1c71572a1ad9b3ce033382f9791ea0bd1d1fd41a012d588dc66df4e3719"
+      "sha256": "4fa8bc14f5ef0d6bdcd1a610c840f4529ec2fc1bd1a34ba4a9fca91fc1f58d7b"
     },
     {
       "path": "backtest/replay/example.py",
@@ -1003,7 +1007,7 @@
     },
     {
       "path": "backtest/replay/state.py",
-      "sha256": "e8794bc15217ce6d8a55a08d9f92fe1c716a87e871c85025850b93a09d32cf41"
+      "sha256": "67b8406258faf64b37b2ae8f53e0963d528c6ac0ffca31bd3948207f559ee8d5"
     },
     {
       "path": "backtest/run.py",
@@ -1324,6 +1328,10 @@
     {
       "path": "backtest/tests/test_sharded_storage.py",
       "sha256": "5d8c5a132cde50062c80b6f0a52531dc3d04aa23f4c2d0e9e271108311b5efb7"
+    },
+    {
+      "path": "backtest/tests/test_strict_execution.py",
+      "sha256": "583322a21e56ee8a6aab851336872c2a4a15a48c19cff9167fbd22854868961f"
     },
     {
       "path": "backtest/tests/test_structure.py",
@@ -1959,15 +1967,15 @@
     },
     {
       "path": "docs/ACCEPTANCE.md",
-      "sha256": "f46da3765e42d42ca1de855d8f2c23c15a968778d956b05c41068361f189a93b"
+      "sha256": "7535bda069aeecb48595fefcee40d4fb7b9ddee3e5958dc9f5f228937880ee62"
     },
     {
       "path": "docs/BACKLOG.md",
-      "sha256": "e6ce98f90c0accfc0fd61210ac6f412b38e4fe3b3e91fbfc5ef14db1309a5b37"
+      "sha256": "4ac18506dccd89584684608a609942f7376eeb1699fea50334d499d6cfcc2c0e"
     },
     {
       "path": "docs/CAPABILITY_MATRIX.md",
-      "sha256": "c3ee2616fa0091c75269c32d036b29851bffb355f6938b2d50fe1ffaa1fa8b8f"
+      "sha256": "3fd5ca641fb92b22feac51d091acf6b5ee6fa20ddf95697be8b08e917e54bf05"
     },
     {
       "path": "docs/CORRECTNESS_AUDIT.md",
@@ -1975,7 +1983,7 @@
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
-      "sha256": "0f932b0d17ed23ae716fed564af0fd1459dba199b8bf16c099a1b49fda53f00d"
+      "sha256": "8e8b7793db5954789fb91e344bd670420351a35da0e56662e8e8be8ce6f0a2fb"
     },
     {
       "path": "docs/LEGACY_EVALUATION.md",
@@ -2007,11 +2015,11 @@
     },
     {
       "path": "docs/STRICT_EXECUTION_V1.md",
-      "sha256": "9a497a79abdba352f6b004c9188ad435dd42fb8e946806a2a6c66ac94434f959"
+      "sha256": "ccaaadd9503503c8f6eaebd11572400a656b088b7a26676cd639d26732e6ae7d"
     },
     {
       "path": "docs/VERIFICATION.md",
-      "sha256": "32c8056c5d65ad354610db7baf15e4f572bfb8e5c1622b2c0ebc2212d55e871d"
+      "sha256": "11ccb0e0758e340f7cc096748a853b3019c1972f1adf05914591791b90e1135e"
     },
     {
       "path": "examples/__init__.py",
@@ -2048,6 +2056,10 @@
     {
       "path": "examples/safety_boundaries.py",
       "sha256": "900c61fafa43d7fd219d1a4e6ddffbb5875a1a251e94808808b2ec511607ec13"
+    },
+    {
+      "path": "examples/strict_execution.py",
+      "sha256": "40eeffb98fd84b9198eac43274cfdcf802db1b19097f6d285549592ae19df785"
     },
     {
       "path": "examples/workflow.py",

@@ -14,6 +14,7 @@ from backtest.discovery.data.models import (
 from backtest.discovery.data.quality import QualityStatus
 from backtest.discovery.validation import require_mapping, require_text, thaw_json, utc_datetime
 from backtest.engine.contracts import Intent, PortfolioView, stable_id
+from backtest.execution.liquidity import STRICT_L2_PROFILE, decimal_value
 
 REPLAY_VERSION = "EVENT_REPLAY_V1"
 COHORT_POLICY = "FACTS_ARRIVALS_TIMERS_STRATEGY_ZERO_DELAY_V1"
@@ -225,6 +226,8 @@ class EventDecision:
     quantity_fraction: float = 1.0
     notional_scale: float = 1.0
     execution_profile: str = EXECUTION_PROFILE
+    quantity: str | None = None
+    limit_price: str | None = None
 
     def __post_init__(self):
         for name in ("strategy_id", "strategy_version", "cohort_id", "reason"):
@@ -241,16 +244,27 @@ class EventDecision:
             raise ValueError("quantity_fraction must be in (0, 1]")
         if not isfinite(self.notional_scale) or self.notional_scale <= 0:
             raise ValueError("notional_scale must be finite and positive")
-        if self.execution_profile != EXECUTION_PROFILE:
+        if self.execution_profile not in {EXECUTION_PROFILE, STRICT_L2_PROFILE}:
             raise ValueError("unsupported event execution profile")
+        if self.execution_profile == STRICT_L2_PROFILE:
+            decimal_value(self.quantity)
+            if self.limit_price is not None:
+                decimal_value(self.limit_price)
+            if self.quantity_fraction != 1 or self.notional_scale != 1:
+                raise ValueError("strict orders use explicit native quantity, not legacy scaling")
+        elif self.quantity is not None or self.limit_price is not None:
+            raise ValueError("explicit quantity/limit requires the strict execution profile")
 
     def to_record(self):
-        return {"strategy_id": self.strategy_id, "strategy_version": self.strategy_version,
+        record = {"strategy_id": self.strategy_id, "strategy_version": self.strategy_version,
                 "decision_time": self.decision_time, "instrument": self.instrument.to_record(),
                 "intent": self.intent.value, "input_maximum_time": self.input_maximum_time,
                 "cohort_id": self.cohort_id, "reason": self.reason,
                 "source_event_ids": list(self.source_event_ids), "quantity_fraction": self.quantity_fraction,
                 "notional_scale": self.notional_scale, "execution_profile": self.execution_profile}
+        if self.execution_profile == STRICT_L2_PROFILE:
+            record.update(quantity=self.quantity, limit_price=self.limit_price, time_in_force="IOC")
+        return record
 
     @property
     def decision_id(self):

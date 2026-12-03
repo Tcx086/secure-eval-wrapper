@@ -2,9 +2,9 @@
 
 Labels describe software scope. They do not confer production qualification.
 
-Release acceptance is **BLOCKED** by historical metadata exposure; see
-[acceptance](ACCEPTANCE.md). A capability implemented in the current tree does
-not clear that historical boundary issue.
+PR #13 was accepted with non-blocking limitations and merged; historical
+metadata received owner residual-risk acceptance after attribution review.
+See [acceptance](ACCEPTANCE.md). The new opt-in execution slice is scoped below.
 
 | Capability | Status | Boundary / evidence |
 |---|---|---|
@@ -20,7 +20,8 @@ not clear that historical boundary issue.
 | Generic factors/models/research gates | IMPLEMENTED | No private hypotheses, weights or strategies |
 | Teaching strategies and combined portfolio | SYNTHETIC_ONLY | Full offline workflow and accounting reconciliation |
 | Price-proxy execution | BOUNDED | Fixed fee/slippage; delayed fresh trade proxy or explicit candle reference |
-| Strict candle fills, intrabar path, queue, impact, partial fills | UNSUPPORTED | See backlog; never inferred from proxy fills |
+| Shared native-depth market/limit IOC and partial fills | BOUNDED | `CONSERVATIVE_L2_IOC_V1`; one capacity budget across strategies/orders; no snapshot/recovery refill; explicit linear metadata, fee-only ledger |
+| Strict candle fills, intrabar path, resting queue and impact | UNSUPPORTED | See backlog; never inferred from IOC or proxy fills |
 | Funding/borrowing/full round-trip instrument economics | UNSUPPORTED | Not included in baseline ledger |
 | Research shadow artifacts | BOUNDED | Not real prospective qualification or live readiness |
 | Real prospective shadow / paper account | NOT_QUALIFIED | No sustained forward evidence in this release |
@@ -31,9 +32,9 @@ not clear that historical boundary issue.
 | 24-hour / 7-day production operation | NOT_QUALIFIED | No new production evidence; synthetic tests are insufficient |
 | Live order submission | UNSUPPORTED | Deliberately outside this edition |
 
-Strict Execution Engine V1 is [DESIGN_ONLY](STRICT_EXECUTION_V1.md): shared
-liquidity conservation, causal order lifecycle and complete reconciliation are
-acceptance requirements for the next milestone, not current capabilities.
+Strict Execution Engine V1 has an [implemented IOC slice](STRICT_EXECUTION_V1.md).
+Complete lifecycle and round-trip economics remain future work. The default
+proxy is unchanged; strict outputs explicitly mark incomplete economics.
 All 89 original deferred items now have explicit
 [acceptance dispositions](../.project/deferred-triage.json); no file-level parity
 claim is made. Matching-detail directory creation/publication now syncs parent

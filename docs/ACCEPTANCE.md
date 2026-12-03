@@ -1,12 +1,22 @@
 # PR #13 acceptance and release closure
 
-Decision: **BLOCKED**. Keep the PR in Draft; do not merge. This is a fresh
-acceptance pass over the full base-to-head change and every intermediate tree,
-not an inference from a green scanner. It is not a separate human review.
+Final PR #13 decision: **READY_WITH_NON_BLOCKING_LIMITATIONS**; merged by
+owner instruction as `9d30078`. The initial audit below is retained as history,
+with its A-01 disposition corrected after publication-attribution review.
+This is software acceptance, not production qualification or a human review.
 
 ## Blocking issues
 
-**A-01 / P0 — historical public-boundary exposure remains reachable.** The
+**A-01 — CLOSED by owner residual-risk acceptance.** Attribution separated
+material already public before this release from ordinary local path/account
+metadata brought in by the earlier import. PR #13 did not introduce newly
+identified sensitive values. No real credential or private research asset leak
+was identified in the reviewed scope. Low-risk metadata remains historical;
+it is not reclassified as a new PR #13 leak. Exact mappings remain local.
+The owner accepted this residual risk and explicitly authorized merging PR #13.
+No remote history rewrite or cache removal was required or performed.
+
+Original finding (superseded as a merge blocker): the
 published base and early PR trees retain personal path/host metadata subsequently
 removed from the current tree. Deleting it in a later commit does not expunge
 the earlier public objects. Exact values, locations and the full audit mapping
@@ -14,9 +24,8 @@ remain local; this report intentionally does not reproduce them. The reviewed
 private-key marker was a synthetic redaction test, not a discovered key. No
 credential value or private research result was identified in this review.
 
-Closing A-01 requires an owner-approved public-history remediation or an explicit
-owner disposition of the identified historical metadata, followed by a fresh
-acceptance decision. A rewrite affects existing main/PR ancestry and other
+The owner-disposition path above closes A-01 without rewriting history.
+A rewrite would affect existing main/PR ancestry and other
 clones; it must not be improvised as part of a normal PR push. Hosted references
 and cached copies require separate verification. GitHub documents the limits of
 [history removal](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository).

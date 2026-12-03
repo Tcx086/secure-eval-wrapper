@@ -1,10 +1,12 @@
 {
   "schema_version": "open-edition-1",
   "project": "Microstructure Research Platform \u2014 Open Edition",
-  "status": "acceptance_blocked",
+  "status": "strict_execution_v1_bounded_ioc",
   "todo": [
-    "Owner-approved disposition and verification of historical metadata exposure (A-01)",
-    "Optional P2 work per deferred triage; strict execution V1 per design"
+    "Strict candle execution and intrabar ambiguity",
+    "Resting lifecycle, queue and cancellation semantics",
+    "Complete funding/borrow/settlement/FX economics",
+    "Optional P2 work per deferred triage"
   ],
   "live_trading": false,
   "security_maintenance": {
@@ -12,32 +14,35 @@
     "dependency": "ws",
     "locked_version": "8.23.1",
     "scope": "Workstation collector dependency only; audit threshold unchanged",
-    "main_ci": "Revalidation required after patch; original merge functional checks passed"
+    "main_ci": "PASS Linux/Windows at 240f86769285a8fe24b94fe33f56e27ccc93004e; run 47031888512"
   },
   "current_revision": {
-    "branch": "codex/open-platform-parity-hardening",
+    "branch": "codex/strict-execution-v1",
     "parity_inventory": ".project/parity-inventory.json",
     "verification": "docs/VERIFICATION.md",
     "capabilities": "docs/CAPABILITY_MATRIX.md",
     "production_qualified": false,
     "generic_extraction_complete": false,
-    "local_verification": "Final frozen-HEAD regression evidence is recorded in the PR verification section; historical results remain in docs/VERIFICATION.md",
+    "local_verification": "36 strict synthetic tests pass; final exact-HEAD full CI to be recorded in implementation PR",
     "public_network_tested": true,
     "hosted_ci": {
-      "status": "PASS",
-      "implementation_commit": "e0d1cec7bd7e1f127eab2e83fd7fd0d3ce8379a9",
-      "run": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/46467070770",
-      "scope": "Historical pre-acceptance run; final exact-HEAD CI recorded in PR #13"
+      "status": "PENDING_FOR_STRICT_SLICE",
+      "baseline_commit": "240f86769285a8fe24b94fe33f56e27ccc93004e",
+      "baseline_run": "https://github.com/Tcx086/secure-eval-wrapper/actions/runs/47031888512",
+      "scope": "Merged main Linux/Windows targeted CI passed; new slice full CI evidence belongs to implementation PR"
     },
-    "published": true,
+    "published": false,
     "public_network_scope": "Bounded read-only matching-trade/BBO connectivity and normalization; not durable capture or qualification",
-    "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/13",
+    "pull_request": null,
     "acceptance": "docs/ACCEPTANCE.md",
     "strict_execution_design": "docs/STRICT_EXECUTION_V1.md",
     "deferred_triage": ".project/deferred-triage.json",
-    "blocking_issues": [
-      "A-01"
-    ]
+    "blocking_issues": [],
+    "prior_acceptance": {
+      "pull_request": 13,
+      "status": "MERGED_READY_WITH_NON_BLOCKING_LIMITATIONS",
+      "historical_metadata": "A-01 closed by owner residual-risk acceptance after publication attribution; no history rewrite"
+    }
   },
   "previous_release": {
     "completed": [
@@ -64,5 +69,18 @@
     "verification": ".project/verification.json",
     "pull_request": "https://github.com/Tcx086/secure-eval-wrapper/pull/12",
     "scope": "Original open-edition release; not evidence for current revision"
+  },
+  "strict_execution": {
+    "profile": "CONSERVATIVE_L2_IOC_V1",
+    "scope": "linear native-depth market/limit IOC; shared liquidity and capital per run",
+    "default_proxy_unchanged": true,
+    "economics_complete": false,
+    "synthetic_tests_passed": 36,
+    "example": "python -m examples.strict_execution",
+    "remaining": [
+      "strict candles",
+      "resting queue and full lifecycle",
+      "complete instrument economics"
+    ]
   }
 }
