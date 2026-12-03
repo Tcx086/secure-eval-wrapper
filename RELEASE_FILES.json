@@ -35,7 +35,7 @@
     },
     {
       "path": ".project/implementation_status.json",
-      "sha256": "41f79fcd01a406e03c05861544c5ab10c514dfd14f999b36b078a9cfaf497742"
+      "sha256": "c06f937179fe194dd62c30aab224e73f89d4a5e857cf6a52ebdb5bda07a548be"
     },
     {
       "path": ".project/parity-inventory.json",
@@ -1975,7 +1975,7 @@
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
-      "sha256": "55f28278495018227547c22cd4833a109562654d648fcbcdf6e340a197b1ecd2"
+      "sha256": "0f932b0d17ed23ae716fed564af0fd1459dba199b8bf16c099a1b49fda53f00d"
     },
     {
       "path": "docs/LEGACY_EVALUATION.md",
@@ -2755,7 +2755,7 @@
     },
     {
       "path": "workstation/apps/collector/package.json",
-      "sha256": "353b889c02b34b2530c22de244ec702ca5244157de7ae48828cd2ba792aa1092"
+      "sha256": "22ca27beac3c69dec6bca428eefa8dadc848f55f0c893ac6ae652b2b49730f65"
     },
     {
       "path": "workstation/apps/collector/src/bounded-json-output.test.ts",
@@ -3063,7 +3063,7 @@
     },
     {
       "path": "workstation/package-lock.json",
-      "sha256": "424083aae679378aabc66b31514435e4e202100c25d946a4d5372cc6fc0dfefc"
+      "sha256": "b10d3d772250b8a58c84fbfd05a26bf3b045400af1579e196ef88be32b8e538f"
     },
     {
       "path": "workstation/package.json",
