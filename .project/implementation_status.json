@@ -23,7 +23,7 @@
     "capabilities": "docs/CAPABILITY_MATRIX.md",
     "production_qualified": false,
     "generic_extraction_complete": false,
-    "local_verification": "33 strict synthetic tests pass; final exact-HEAD full CI to be recorded in implementation PR",
+    "local_verification": "36 strict synthetic tests pass; final exact-HEAD full CI to be recorded in implementation PR",
     "public_network_tested": true,
     "hosted_ci": {
       "status": "PENDING_FOR_STRICT_SLICE",
@@ -75,7 +75,7 @@
     "scope": "linear native-depth market/limit IOC; shared liquidity and capital per run",
     "default_proxy_unchanged": true,
     "economics_complete": false,
-    "synthetic_tests_passed": 33,
+    "synthetic_tests_passed": 36,
     "example": "python -m examples.strict_execution",
     "remaining": [
       "strict candles",

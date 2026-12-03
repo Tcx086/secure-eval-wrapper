@@ -9,7 +9,7 @@ Explicit linear instrument units, lot/tick/multiplier, depth walking, partial
 fills, fees, shared capital, idempotent receipts and checkpoint conservation are
 covered by synthetic tests. The default proxy stays unchanged.
 
-Local strict tests: 33 passed; affected replay/engine suite: 159 passed.
+Local strict tests: 36 passed; affected replay/engine suite: 162 passed.
 Final exact-HEAD full CI evidence will be recorded
 in the implementation PR. Do not infer full-suite completion from focused tests.
 Run `python -m examples.strict_execution` for the two-strategy conservation example.

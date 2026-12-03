@@ -345,6 +345,27 @@ def test_standalone_synthetic_example():
     assert filled(example()) == 1
 
 
+@pytest.mark.parametrize("scenario", ["multiple", "closed", "unavailable"])
+def test_strict_artifacts_handle_zero_exposure_and_unavailable_valuation(tmp_path, scenario):
+    from backtest.replay.artifacts import write_event_run
+    from examples.strict_execution import example
+    import pyarrow.parquet as parquet
+    if scenario == "multiple":
+        result = example()
+    elif scenario == "closed":
+        result = run([depth()], [Orders("a", [buy(0), (1, "exit", "4", None)])], extra_times=(1,))
+    else:
+        result = run([depth(), control(1, 2, venue="okx")], [Orders("a", [buy(0)])])
+    path = write_event_run(ArtifactStore(tmp_path), result, verified=True)
+    rows = parquet.read_table(path / "baseline/equity.parquet").to_pylist()
+    assert all(r["gross_exposure"] is None or isinstance(r["gross_exposure"], str) for r in rows)
+    if scenario == "unavailable":
+        assert any(r["equity"] is None for r in rows)
+    else:
+        assert any(r["gross_exposure"] == "0" for r in rows)
+    assert json.loads((path / "manifest.json").read_text())["final_run_status"] == "COMPLETE"
+
+
 def test_strict_reconciliation_does_not_hide_small_cash_errors(monkeypatch):
     original = Ledger.apply_priced_batch
     def corrupt(self, records):

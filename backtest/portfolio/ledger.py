@@ -74,7 +74,7 @@ class Ledger:
                              for p in self.positions.values()
                              if strategy_id is None or p.strategy_id == strategy_id):
             return None
-        return sum(
+        return sum((
             abs(
                 position.quantity
                 * self.latest_prices.get(
@@ -83,7 +83,7 @@ class Ledger:
             )
             for position in self.positions.values()
             if strategy_id is None or position.strategy_id == strategy_id
-        )
+        ), self.number(0) if self.exact else 0)
 
     def record_equity(self, event_time: str, strategy_ids: list[str]) -> None:
         for strategy_id in ["combined", *strategy_ids]:

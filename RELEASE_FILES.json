@@ -35,7 +35,7 @@
     },
     {
       "path": ".project/implementation_status.json",
-      "sha256": "f8467907110bf9330da197e91e8b71d85d19784ed7263eafe7abe47d8b5436c8"
+      "sha256": "cefa44e4fd30ec4e27437b67e249d417ff72c7da3f819fe843201acfc3e2a196"
     },
     {
       "path": ".project/parity-inventory.json",
@@ -975,7 +975,7 @@
     },
     {
       "path": "backtest/portfolio/ledger.py",
-      "sha256": "1f5c71f10d3f39379bddf03406f84e73d84c4b8eb8c597154a64c99703dc7699"
+      "sha256": "896bc3d2d4077bf8197b5d147d1036e6c310d037e24a869d91437a553e6ad5cf"
     },
     {
       "path": "backtest/pyproject.toml",
@@ -1331,7 +1331,7 @@
     },
     {
       "path": "backtest/tests/test_strict_execution.py",
-      "sha256": "98f21b826b78120a6684861d5d9737292ac661d92afb44e2407e9c581fecb74b"
+      "sha256": "583322a21e56ee8a6aab851336872c2a4a15a48c19cff9167fbd22854868961f"
     },
     {
       "path": "backtest/tests/test_structure.py",
@@ -1983,7 +1983,7 @@
     },
     {
       "path": "docs/IMPLEMENTATION_STATUS.md",
-      "sha256": "e074b30b915c93731030c91cc2ebf27e4811d2699e6ff3ef59f4e27f9f35221b"
+      "sha256": "8e8b7793db5954789fb91e344bd670420351a35da0e56662e8e8be8ce6f0a2fb"
     },
     {
       "path": "docs/LEGACY_EVALUATION.md",
@@ -2019,7 +2019,7 @@
     },
     {
       "path": "docs/VERIFICATION.md",
-      "sha256": "5f610c60bb4950c42d928f6129330171eddea8b07ca780ec500dc6886ead0a14"
+      "sha256": "11ccb0e0758e340f7cc096748a853b3019c1972f1adf05914591791b90e1135e"
     },
     {
       "path": "examples/__init__.py",

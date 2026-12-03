@@ -14,11 +14,11 @@ Linux 7, with platform durability/refusal skips. Linux operations: 268 passed,
 17 skips, 186 subtests. Both npm audits reported zero vulnerabilities. This normal
 push workflow is targeted CI, not a fresh full Python regression.
 
-Strict IOC local evidence: 33 synthetic tests pass, including independent random
+Strict IOC local evidence: 36 synthetic tests pass, including independent random
 depth-consumption recurrence, competing strategies, repeated orders, reconnect
 and snapshot non-refill, causal delay, deterministic replay, failure/retry,
 partial fills, linear multipliers, Decimal fee reconciliation and shared capital.
-The affected strict/replay/boundary/synthetic-engine group passed all 159 tests.
+The affected strict/replay/boundary/synthetic-engine group passed all 162 tests.
 The installed offline example produces native quantities 0.8, 0.2, 0 from one
 unit of visible depth. The frozen legacy example's decisions/fills/trades/equity/
 metrics/audits compare unchanged against the pre-change main baseline.
