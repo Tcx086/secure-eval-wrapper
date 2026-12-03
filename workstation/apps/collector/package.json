@@ -14,7 +14,7 @@
   "dependencies": {
     "@oml/contracts": "0.1.0",
     "@oml/shared": "0.1.0",
-    "ws": "^8.21.0"
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^24.10.1",

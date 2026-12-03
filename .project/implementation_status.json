@@ -7,6 +7,13 @@
     "Optional P2 work per deferred triage; strict execution V1 per design"
   ],
   "live_trading": false,
+  "security_maintenance": {
+    "advisory": "GHSA-37g9-w4hg-h9qr",
+    "dependency": "ws",
+    "locked_version": "8.23.1",
+    "scope": "Workstation collector dependency only; audit threshold unchanged",
+    "main_ci": "Revalidation required after patch; original merge functional checks passed"
+  },
   "current_revision": {
     "branch": "codex/open-platform-parity-hardening",
     "parity_inventory": ".project/parity-inventory.json",

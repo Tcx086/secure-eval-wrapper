@@ -1,5 +1,13 @@
 # Open edition implementation status
 
+## Post-merge dependency maintenance
+
+PR #13 merged as `9d30078`. Its Linux/Windows functional checks passed, but
+the newly indexed GHSA-37g9-w4hg-h9qr advisory failed the unchanged low-threshold
+workstation audit. The collector now requires patched `ws >=8.23.1` within
+major 8 and the lockfile pins 8.23.1. Main CI revalidation follows this patch;
+the previous exact-HEAD acceptance below remains a historical checkpoint.
+
 ## Current parity revision
 
 Final acceptance is **BLOCKED** by historical public metadata exposure. The
