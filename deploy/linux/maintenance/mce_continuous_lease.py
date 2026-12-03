@@ -10,10 +10,10 @@ import socket
 import stat
 import time
 
-COMMIT = 'e5fd4811978d54c5548a7cbdc6069f31c65caef0'
-CONFIG_HASH = 'cd41672fe47e2bdec6d03ea2e0c89ea7f4d97a53732f460e459f79132b483573'
-BASE = Path('/var/lib/mce-alienware/mce-continuous-v1')
-RELEASE = Path('/opt/mce-intelligence/releases/mce-continuous-v1-e5fd4811978d')
+COMMIT = '0000000000000000000000000000000000000000'
+CONFIG_HASH = '0000000000000000000000000000000000000000000000000000000000000000'
+BASE = Path('/var/lib/external-acquisition')
+RELEASE = Path('/opt/external-acquisition/unconfigured')
 OWNER = 'mce-continuous-v1-owner.service'
 GUARD = 'mce-continuous-v1-guard.service'
 OBSERVER = 'mce-continuous-v1-storage.service'
@@ -51,7 +51,7 @@ def check_identity(manifest, session, config, release, machine_hash, hostname):
     require(manifest.get('instance') == 'mce-continuous-v1' and
             manifest.get('state_root') == str(BASE) and manifest.get('release') == str(RELEASE),
             'foreign namespace')
-    require(hostname == manifest.get('host') == 'alienware-collector' and
+    require(hostname == manifest.get('host') == 'unconfigured-external-host' and
             manifest.get('machine_id_sha256') == machine_hash, 'host identity changed')
     require(manifest.get('candidate_commit') == release.get('source_commit') == COMMIT,
             'source commit changed')
@@ -66,25 +66,7 @@ def check_identity(manifest, session, config, release, machine_hash, hostname):
 
 
 def read_state():
-    manifest = secure_json(BASE / 'manifest.json')
-    session = secure_json(BASE / 'control/session.json')
-    config = secure_json(BASE / 'config.json')
-    release = secure_json(RELEASE / 'release.json')
-    check_identity(manifest, session, config, release,
-                   hashlib.sha256(Path('/etc/machine-id').read_bytes()).hexdigest(), socket.gethostname())
-    # The runtime independently hashes the complete release before admission. Check
-    # the control/authority implementation itself here without hashing data files.
-    for name in ('deploy/alienware/continuous_entry.py', 'tools/intelligence/run_continuous.py'):
-        p = RELEASE / name
-        for ancestor in (p, *p.parents):
-            s = ancestor.lstat()
-            require(not ancestor.is_symlink() and s.st_uid == 0 and not s.st_mode & 0o022,
-                    'untrusted release control')
-        require(hashlib.sha256(p.read_bytes()).hexdigest() == release['files'][name], 'control source changed')
-    return dict(manifest=manifest, session=session,
-                authority=secure_json(BASE / 'control/authority.json')
-                if (BASE / 'control/authority.json').exists() else None,
-                stop=secure_json(BASE / 'control/STOP.json') if (BASE / 'control/STOP.json').exists() else None)
+    raise ValueError("Optional external acquisition adapter is not configured in the public edition")
 
 
 def validate_authority(state, boot, mono, wall):

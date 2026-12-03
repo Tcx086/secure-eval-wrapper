@@ -115,7 +115,7 @@ result=dict(cooldown=cooling,reconciliation=reconciliation,assessment=assessment
  production_unchanged=True,power_fan_settings_unchanged=True,automatic_startup_disabled=True,follow_on_collection_started=False,
  limitations=['A shared 120-second absolute capture deadline uses a dedicated planned-stop signal and permits up to 120 seconds of drain; final cgroup KILL is reserved for safety failures or the 270-second lifecycle deadline.','RAW acknowledgment/receipt totals are reconciled with verified landed Parquet rows, file sizes and hashes; L2 pending spool is checked separately.','RAW received records still queued at cutoff are not durable persistence or certified facts.','Partial UTC hours cannot PASS V2; no full-hour or 24H qualification is claimed.','Sampled temperatures and package energy deltas do not establish per-process CPU power.'])
 write(ev/'FINAL-REPORT.json',result);write(HERE/'FINAL-REPORT.json',result)
-text=f'''Alienware supervised two-minute Collector Canary: {assessment}
+text=f'''Collector supervised two-minute Collector Canary: {assessment}
 Run: {info['run_id']}
 Commit: {config['expected_commit']}
 Runtime: {duration:.3f} seconds; independent capture cutoff: 120 seconds; graceful drain: up to 120 seconds.

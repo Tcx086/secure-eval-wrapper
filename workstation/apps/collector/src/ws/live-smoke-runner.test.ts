@@ -206,7 +206,7 @@ describe("ws live smoke runner", () => {
       now: fixedNow()
     });
 
-    expect(sockets[0]?.url).toBe("wss://ws.okx.com:8443/ws/v5/public");
+    expect(sockets[0]?.url).toBe("wss://ws.okx.com/ws/v5/public");
     expect(sockets[0]?.sent.length).toBe(3);
     expect(report.venues[0]).toMatchObject({
       exchange: "okx",

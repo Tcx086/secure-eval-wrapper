@@ -53,7 +53,7 @@ def main():
     release = args.release
     if not release.is_absolute() or release.parent != Path('/opt/mce-intelligence/releases'):
         raise ValueError('Exact installed MCE release required')
-    entry = release / 'deploy/alienware/continuous_entry.py'
+    entry = release / 'deploy/external/continuous_entry.py'
     for path in (entry, *entry.parents):
         info = path.lstat()
         if path.is_symlink() or info.st_uid != 0 or info.st_mode & 0o022:

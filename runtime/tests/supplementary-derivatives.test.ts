@@ -89,3 +89,30 @@ it('runs continuously until operator abort, lands all eight lanes and drains saf
   expect(await readFile(path.join(root,'quality-events.jsonl'),'utf8')).toContain('previous_observed_at_ms');
   expect(await readFile('config/microstructure-v2-sources.json','utf8')).toBe(before);
 },30000);
+
+it('uses OKX port 443 and tolerates only the documented migration advisory without admitting data', () => {
+  for (const source of derivativesSources('unused', 'unused').filter(s => s.spec.venue === 'okx')) {
+    expect(source.spec.url).toBe('wss://ws.okx.com/ws/v5/public');
+    const args = (source.spec.subscription as {args: object[]}).args;
+    (source as any).pendingSubscriptions = new Set(args.map(arg => JSON.stringify(arg)));
+    source.status.state = 'SUBSCRIBING';
+    source.onMessage(JSON.stringify({event:'notice',code:'64010',msg:'Migrate to port 443'}),1000,'1');
+    expect(source.status.state).toBe('SUBSCRIBING');
+    expect(source.status.subscription_confirmed).toBe(false);
+    expect(source.status.retry_count).toBe(0);expect(source.status.transport_notices).toBe(1);
+    expect(source.queue.depth).toBe(0);expect(source.status.events_received).toBe(0);
+    for (const arg of args) source.onMessage(JSON.stringify({event:'subscribe',arg,code:'0'}),1001,'2');
+    expect(source.status.subscription_confirmed).toBe(true);expect(source.status.state).toBe('LIVE');
+    source.onMessage(JSON.stringify({event:'error',code:'60012',msg:'Invalid request'}),1002,'3');
+    expect(source.status.state).toBe('RETRY_WAIT');expect(source.status.subscription_confirmed).toBe(false);
+    source.stop();
+  }
+});
+it('does not suppress unknown OKX notices or an error carrying a known advisory code', () => {
+  for (const message of [{event:'notice',code:'99999'}, {event:'error',code:'64010'}]) {
+    const source = derivativesSources('unused','unused').find(s=>s.spec.venue==='okx')!;
+    source.onMessage(JSON.stringify(message),1000,'1');
+    expect(source.status.state).toBe('RETRY_WAIT');expect(source.status.transport_notices).toBe(0);
+    expect(source.queue.depth).toBe(0);source.stop();
+  }
+});

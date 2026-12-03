@@ -32,7 +32,7 @@ describe("WebSocket subscription planner", () => {
   it("builds the exact direct-USDT spot trade routes without derivative context", () => {
     const cases = [
       [BINANCE_SPOT_WS_CAPABILITY, "BTCUSDT", "btcusdt@aggTrade", "wss://stream.binance.com:9443/ws"],
-      [OKX_SPOT_WS_CAPABILITY, "BTC-USDT", "trades:BTC-USDT", "wss://ws.okx.com:8443/ws/v5/public"],
+      [OKX_SPOT_WS_CAPABILITY, "BTC-USDT", "trades:BTC-USDT", "wss://ws.okx.com/ws/v5/public"],
       [BYBIT_SPOT_WS_CAPABILITY, "BTCUSDT", "publicTrade.BTCUSDT", "wss://stream.bybit.com/v5/public/spot"],
       [BITGET_SPOT_WS_CAPABILITY, "BTCUSDT", "trade:BTCUSDT", "wss://ws.bitget.com/v2/ws/public"],
       [DERIBIT_SPOT_WS_CAPABILITY, "BTC_USDT", "trades.BTC_USDT.100ms", "wss://www.deribit.com/ws/api/v2"]

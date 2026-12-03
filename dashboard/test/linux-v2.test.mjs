@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { createCollectorModel } from '../lib/collector-model.mjs';
 import { createRunHistory } from '../lib/collector-history.mjs';
 import { createArtifactReader, TAIL_BYTES, V2_CONTRACT_BYTES } from '../lib/microstructure-readers.mjs';
+import { createV2Inputs } from '../lib/v2-inputs.mjs';
 import { renderDiagnostics as renderCollector } from '../public/collector-app.js';
 const NOW=Date.parse('2026-10-10T19:00:00Z');
 function fixture(t) {
@@ -44,8 +45,39 @@ test('stale native timestamps cannot become ONLINE from a fresh file mtime; fail
  const f=fixture(t);f.status.updated_at=new Date(NOW-60000).toISOString();f.status.at=NOW-60000;f.status.capture_error='fixture disk error';f.status.capture_result='FAIL';f.status.landing_health='FAILED';f.status.lanes[0].sequence_mismatches=1;f.write('l2-state/fixture-v2/status.json',f.status);
  const m=f.model().build();assert.equal(m.service_state,'UNKNOWN');assert.equal(m.overall_state,'DEGRADED');assert.ok(m.alerts.some(x=>x.code==='SEQUENCE_MISMATCH'));assert.ok(m.alerts.some(x=>x.code==='PERSISTENCE_FAILED'));assert.equal(m.run.capture_error,'fixture disk error');
 });
-test('bounded receipt enumeration refuses partial totals and symlink escapes',t=>{
- const f=fixture(t);for(let i=0;i<512;i++)f.write(`raw-receipts/${i.toString(16).padStart(64,'0')}.json`,{});
+test('long-running receipt totals cross 512, stay cached, and refuse partial totals above the new bound',t=>{
+ const f=fixture(t), reader=createArtifactReader();let receiptReads=0;
+ const read=createV2Inputs({read:(root,name,...args)=>{if(name.startsWith('raw-receipts/'))receiptReads++;return reader.read(root,name,...args);}});
+ const receipt=i=>({schema_version:'v2-raw-landing-receipt-v1',landing:{files:[{relative_path:`facts/${i}.parquet`,venue:'binance',observation_kind:'TRADE',symbol:'BTCUSDT',row_count:2,max_available_time:new Date(NOW-1000).toISOString()}]}});
+ for(let i=0;i<512;i++)f.write(`raw-receipts/${i.toString(16).padStart(64,'0')}.json`,receipt(i));
+ const first=read(f.root,NOW).raw;
+ assert.equal(first.state,'AVAILABLE');assert.equal(first.products[0].persisted,1041);
+ const reads=receiptReads;
+ f.write(`raw-receipts/${(512).toString(16).padStart(64,'0')}.json`,receipt(512));
+ assert.strictEqual(read(f.root,NOW+29999).raw,first);assert.equal(receiptReads,reads);
+ assert.equal(read(f.root,NOW+30000).raw.products[0].persisted,1043);
+ for(let i=513;i<8191;i++)f.write(`raw-receipts/${i.toString(16).padStart(64,'0')}.json`,receipt(i));
+ const full=read(f.root,NOW+60000).raw;
+ assert.equal(full.state,'AVAILABLE');assert.equal(full.products[0].persisted,16399);
+ f.write(`raw-receipts/${(8191).toString(16).padStart(64,'0')}.json`,receipt(8191));
+ const exceeded=read(f.root,NOW+90000).raw;
+ assert.equal(exceeded.state,'UNAVAILABLE');assert.equal(exceeded.error,'RECEIPT_LIMIT_EXCEEDED');assert.deepEqual(exceeded.products,[]);
+ rmSync(join(f.root,`raw-receipts/${(8191).toString(16).padStart(64,'0')}.json`));
+ assert.equal(read(f.root,NOW+120000).raw.products[0].persisted,16399);
+ const next=fixture(t);assert.equal(read(next.root,NOW+120001).raw.products[0].persisted,17);
+});
+
+test('receipt byte budget still refuses partial totals',t=>{
+ const f=fixture(t);
+ const large={schema_version:'v2-raw-landing-receipt-v1',landing:{files:[]},padding:'x'.repeat(250*1024)};
+ for(let i=0;i<262;i++)f.write(`raw-receipts/${i.toString(16).padStart(64,'0')}.json`,large);
+ assert.equal(f.model().build().trade_lanes[0].persisted,17,'complete totals beyond the old 8 MiB cap stay available');
+ f.write(`raw-receipts/${(262).toString(16).padStart(64,'0')}.json`,large);
+ const m=f.model().build();assert.equal(m.v2_observation.raw_landing.error,'INVALID_OR_OVERSIZED_RECEIPTS');assert.equal(m.trade_lanes[0].persisted,null);
+});
+
+test('invalid receipts and symlink escapes still refuse partial totals',t=>{
+ const f=fixture(t);f.write(`raw-receipts/${'b'.repeat(64)}.json`,{});
  let m=f.model().build();assert.equal(m.v2_observation.raw_landing.state,'UNAVAILABLE');assert.equal(m.trade_lanes[0].persisted,null);
  const g=fixture(t);rmSync(join(g.root,'raw-receipts'),{recursive:true});symlinkSync(f.root,join(g.root,'raw-receipts'),process.platform === 'win32' ? 'junction' : 'dir');
  m=g.model().build();assert.equal(m.v2_observation.raw_landing.state,'UNAVAILABLE');assert.equal(m.trade_lanes[0].persisted,null);

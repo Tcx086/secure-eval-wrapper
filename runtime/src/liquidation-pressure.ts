@@ -41,10 +41,10 @@ export function sourceSpecs(c: PressureConfig): Spec[] {
         url: `https://fapi.binance.com/fapi/v1/openInterest?symbol=${symbol}` });
     } else if (venue === 'okx') {
       if (policy.liquidation) output.push({ id: 'okx-liquidation', venue, channel: 'liquidation-orders', cadence: null,
-        url: 'wss://ws.okx.com:8443/ws/v5/public',
+        url: 'wss://ws.okx.com/ws/v5/public',
         subscription: { op: 'subscribe', args: [{ channel: 'liquidation-orders', instType: 'SWAP' }] } });
       if (policy.open_interest) output.push({ id: 'okx-oi', venue, channel: 'open-interest', cadence: 3000,
-        url: 'wss://ws.okx.com:8443/ws/v5/public', subscription: { op: 'subscribe',
+        url: 'wss://ws.okx.com/ws/v5/public', subscription: { op: 'subscribe',
           args: SYMBOLS.map(s => ({ channel: 'open-interest', instId: `${s.slice(0, -4)}-USDT-SWAP` })) } });
     } else {
       for (const [channel, enabled, cadence] of [['allLiquidation', policy.liquidation, 500],
@@ -101,6 +101,7 @@ export class PressureSource {
     spool_high_water_bytes: 0, spool_high_water_batches: 0, pending_normalized_rows: 0,
     pending_normalized_bytes: 0, factual_acked_rows: 0, transport_inputs_disposed: 0,
     duplicates: 0, backpressure_rejections: 0, transport_messages: 0, subscription_confirmed: false,
+    transport_notices: 0, last_transport_notice: null as string | null,
     instrument_freshness: {} as Record<string, number>, instrument_updates: {} as Record<string, number>,
     metadata_status: 'NOT_APPLICABLE', source_staleness: null as number | null };
   readonly landedInstruments: Record<string, { rows: number; last_received_time: number; durable_write_time: number }> = {};
@@ -169,7 +170,14 @@ export class PressureSource {
     if (p.op === 'pong' || (p.op === 'ping' && p.success)) {
       this.awaitingPong = false; this.status.heartbeat_delay = Math.max(this.status.heartbeat_delay, received - this.pingAt); return;
     }
-    if (p.event === 'error' || p.success === false || (p.code !== undefined && p.code !== 0)) { this.fail(`SUBSCRIPTION_ERROR:${JSON.stringify(p).slice(0, 200)}`); return; }
+    // OKX migration notices are control messages, not failed subscriptions or facts.
+    // Only the documented advisory is accepted; unknown codes remain fail-closed.
+    if (this.spec.venue === 'okx' && p.event === 'notice' && p.code === '64010') {
+      this.status.transport_notices++;
+      this.status.last_transport_notice = JSON.stringify(p).slice(0, 300);
+      return;
+    }
+    if (p.event === 'error' || p.success === false || (p.code !== undefined && p.code !== 0 && p.code !== '0')) { this.fail(`SUBSCRIPTION_ERROR:${JSON.stringify(p).slice(0, 200)}`); return; }
     if (this.spec.venue === 'binance' && p.id === 1 && p.result === null) this.pendingSubscriptions.clear();
     else if (this.spec.venue === 'okx' && p.event === 'subscribe') this.pendingSubscriptions.delete(JSON.stringify(p.arg));
     else if (this.spec.venue === 'bybit' && p.op === 'subscribe' && p.success === true && p.req_id === 'pressure-v1') this.pendingSubscriptions.clear();

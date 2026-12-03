@@ -1036,6 +1036,7 @@ def _json_rows(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 def _within(root: Path, relative: str) -> Path:
+    root = root.resolve()
     target = (root / relative).resolve()
     if target != root and root not in target.parents:
         raise ValueError("path escapes L2 dataset root")

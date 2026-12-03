@@ -167,7 +167,7 @@ export const HYPERLIQUID_PERP_WS_CAPABILITY: WsVenueCapability = {
 export const OKX_SWAP_WS_CAPABILITY: WsVenueCapability = {
   exchange: "okx",
   marketType: "perp",
-  publicWebSocketEndpoint: "wss://ws.okx.com:8443/ws/v5/public",
+  publicWebSocketEndpoint: "wss://ws.okx.com/ws/v5/public",
   restBaseEndpoint: "https://www.okx.com",
   supportsPublicWebSocket: true,
   websocketChannels: {

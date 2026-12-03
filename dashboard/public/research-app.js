@@ -1,6 +1,7 @@
 import { escape, badge, facts, panel, table, details, poll } from './ui.js';
 export function renderResearch(model, selectedId = model.candidates[0]?.id) {
   return `<main>${panel('Research overview', `<p>RESEARCH ONLY · read only · ${badge(model.index_state)} · ${escape(model.index_authority)}</p><p>${escape(model.next_step)}</p><p>${escape(model.verification)}</p>`)}
+    ${panel('Event backtests · synthetic execution', (model.backtests ?? []).map(b => `<details><summary>${escape(b.id)} ${badge(b.state)}</summary>${details(b)}</details>`).join('') || '<p>No indexed event backtests.</p>')}
     ${panel('Published datasets', table(model.datasets, ['id', 'state', 'coverage_start', 'coverage_end', 'venues', 'research_admission_state']) + model.datasets.map(d => `<details><summary>Dataset ${escape(d.id)} · identifiers, scope and freshness</summary>${details(d)}</details>`).join(''))}
     ${panel('Studies / execution plans', model.studies.map(s => `<details><summary>${escape(s.id)}</summary>${details(s)}</details>`).join('') || '<p>No indexed studies.</p>')}
     ${panel('Trials — failures and unexecuted registrations retained', table(model.trials, ['trial_sequence', 'trial_id', 'study_id', 'status', 'status_time']) + facts(model.trial_counts) + `<p>${escape(model.history_scope ?? 'No ledger indexed; trial counts UNKNOWN.')}</p>`)}

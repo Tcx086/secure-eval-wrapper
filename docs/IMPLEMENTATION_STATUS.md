@@ -1,6 +1,32 @@
 # Open edition implementation status
 
-## Completed
+## Current parity revision
+
+Final acceptance is **BLOCKED** by historical public metadata exposure. The
+archive parent-directory durability defect found during acceptance is fixed
+and regression-tested. All 89 deferred items are dispositioned; strict
+execution V1 is design-only. See [acceptance](ACCEPTANCE.md) and
+[design](STRICT_EXECUTION_V1.md). Final exact-HEAD regression evidence is
+recorded in PR #13 after source freeze; earlier counts below are historical.
+
+Strict/exploratory data access, matching trades and option BBO, acquisition
+renewal fixes, explicit dashboard health and the offline strategy workflow are
+implemented within the [documented limits](CAPABILITY_MATRIX.md).
+Full Python regression passed: 1,772 tests, 4 platform/fixture skips and 10
+subtests. Runtime 314, Workstation 323 and Dashboard 141 tests passed.
+The L2 path follow-up passed 99 affected tests; final implementation CI passed
+on Linux and Windows in [PR #13](https://github.com/Tcx086/secure-eval-wrapper/pull/13).
+See [verification](VERIFICATION.md) for cross-platform checks and publication
+status, and [parity](PARITY_REPORT.md) for deferred extraction decisions.
+
+## Previous published baseline
+
+The counts below belong to the previous release. Current parity work is recorded
+in [verification](VERIFICATION.md), [parity](PARITY_REPORT.md) and the
+[capability matrix](CAPABILITY_MATRIX.md). Deferred utility extraction and
+production qualification remain open.
+
+## Completed in the previous release
 
 - Clean-snapshot infrastructure import; no private Git history or real campaigns.
 - Portable Trade/L2 profiles, explicit capture configuration and portable V2 interpreters.

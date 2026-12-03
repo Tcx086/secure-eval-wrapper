@@ -14,7 +14,7 @@ export function fundingSpecs(): Spec[] {
       url: 'wss://fstream.binance.com/market/ws', subscription: { method: 'SUBSCRIBE',
         params: ['btcusdt@markPrice', 'ethusdt@markPrice'], id: 1 } },
     { id: 'okx', venue: 'okx', channel: 'funding-rate', cadence: 90000,
-      url: 'wss://ws.okx.com:8443/ws/v5/public', subscription: { op: 'subscribe', args:
+      url: 'wss://ws.okx.com/ws/v5/public', subscription: { op: 'subscribe', args:
         ['BTC-USDT-SWAP', 'ETH-USDT-SWAP'].map(instId => ({ channel: 'funding-rate', instId })) } }
   ];
 }

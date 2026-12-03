@@ -3,7 +3,7 @@
   "baseline": "42e5b6370e5cf0103767d6e9838eb97eb9279dfc",
   "excluded": [
     "private repository history",
-    "research/ campaigns and specifications",
+    "Registered private campaigns and specifications; generic loaders are selectively extracted",
     "author research reports",
     "generated datasets",
     "named real campaigns",
@@ -5665,5 +5665,11 @@
       "path": "workstation/vitest.config.ts",
       "sha256": "0ecfa41b713ad49743fb3fd84851d46dd45784ff4e9f9b2a14716992ec51d6ac"
     }
-  ]
+  ],
+  "parity_source_baseline": "24ff81f632d83ce0ecd71fb991219fc6cd5582cc",
+  "public_comparison_baseline": "1d2ed4a11b1edf8017b6da80f7c89a4e664a368a",
+  "parity_inventory": ".project/parity-inventory.json",
+  "current_release_inventory": "RELEASE_FILES.json",
+  "exclusion_policy": "docs/PUBLIC_BOUNDARY_REPORT.md",
+  "source_history_imported": false
 }

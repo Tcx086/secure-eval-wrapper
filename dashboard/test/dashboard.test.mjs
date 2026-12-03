@@ -67,6 +67,14 @@ const watermarks = () => ({
   ]
 });
 
+test('a fatal worker remains failed even when its last event is recent', async () => {
+  const root = await fixtureRoot();
+  await putRuntime(root, currentRun(), health({worker_states:[{venue:'binance',market_type:'perp',state:'FAILED'}]}));
+  const pipeline = (await buildDashboard(root, {now:NOW})).pipeline;
+  assert.equal(pipeline.failed_workers.value, 1);
+  assert.equal(pipeline.active_workers.value, 0);
+});
+
 async function putRuntime(root, run = currentRun(), healthValue = health(), watermarkValue = watermarks()) {
   await Promise.all([
     put(root, 'current-run.json', run),
@@ -133,7 +141,7 @@ test('5. health snapshot maps factual counters and worker states', async () => {
   assert.equal(pipeline.files_written.value, 2);
 });
 
-test('5b. fresh worker events override a delayed FAILED connection flag', async () => {
+test('5b. recent and old worker events both retain explicit FAILED states', async () => {
   const root = await fixtureRoot();
   await putRuntime(root, currentRun(), health({
     worker_states: [
@@ -146,8 +154,8 @@ test('5b. fresh worker events override a delayed FAILED connection flag', async 
     }
   }));
   const pipeline = (await buildDashboard(root, { now: NOW })).pipeline;
-  assert.equal(pipeline.active_workers.value, 1);
-  assert.equal(pipeline.failed_workers.value, 1);
+  assert.equal(pipeline.active_workers.value, 0);
+  assert.equal(pipeline.failed_workers.value, 2);
 });
 
 test('6. missing health never fabricates zero', async () => {

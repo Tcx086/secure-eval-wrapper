@@ -1,4 +1,4 @@
-param([string]$StateRoot = 'E:\microstructure\runtime-state')
+param([Parameter(Mandatory=$true)][string]$StateRoot)
 $currentPath = Join-Path $StateRoot 'current-run.json'
 $healthPath = Join-Path $StateRoot 'health.json'
 $current = if (Test-Path -LiteralPath $currentPath) { Get-Content -LiteralPath $currentPath -Raw | ConvertFrom-Json } else { $null }

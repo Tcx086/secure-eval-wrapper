@@ -1,4 +1,5 @@
 import { badge, facts, escape } from './ui.js';
+import { renderMarketDetail, renderMarketDetailSummary, renderMarketDetailVenue } from './market-detail.js';
 const views = { overview: 'Overview', sources: 'Sources', mce: 'MCE', host: 'Host Health', diagnostics: 'Diagnostics' };
 const time = v => v == null ? '—' : Number.isFinite(Date.parse(v)) || typeof v === 'number' ? new Date(v).toISOString().replace('T', ' ').replace(/\.\d{3}Z$/, ' UTC') : '—';
 const duration = ms => Number.isFinite(ms) ? `${Math.floor(ms / 3600000)}h ${Math.floor(ms / 60000) % 60}m` : 'NOT_REPORTED';
@@ -70,26 +71,30 @@ function storageFacts(model, disconnected) {
     'Published footprint':diskSize(s.publication_root_usage)}) +
     `<p class="note">TB = 10¹² bytes; TiB = 2⁴⁰ bytes; GiB = 2³⁰ bytes. Used excludes filesystem free blocks; available excludes reserved blocks.</p><p class="note">${escape(reason ?? 'Storage identity is not configured.')}</p><p class="note">${escape(s.footprint_reason ?? '')}. ${escape(s.growth_reason ?? '')}.</p>${s.temperature_c == null ? `<p class="note">${escape(s.temperature_reason ?? '')}</p>` : ''}`;
 }
-function renderHourlyCertification(model, disconnected) {
-  const cert = model.certification ?? {}, hourly = cert.hourly;
+function renderHourlyCertification(model, disconnected, history) {
+  const cert = model.certification ?? {}, scope = cert.history_scope;
+  const hourly = history?.date ? history.result?.hourly ?? { state: 'UNKNOWN', reason: history.loading ? 'Loading selected date…' : 'Selected date unavailable; retry or choose another date.' } : cert.hourly;
+  const selectedDate = history?.date ?? scope?.current_date;
+  const heading = `<h2>Hourly certification</h2>${scope ? `<div class="hourly-date-controls" data-key="hourly-date-controls"><label>Certification date (UTC) <input type="date" data-key="hourly-date" data-hourly-date value="${escape(selectedDate)}" min="${escape(scope.first_date)}" max="${escape(scope.current_date)}"></label><button type="button" data-hourly-step="-1" ${selectedDate <= scope.first_date ? 'disabled' : ''}>Previous day</button><button type="button" data-hourly-step="1" ${selectedDate >= scope.current_date ? 'disabled' : ''}>Next day</button><button type="button" data-hourly-current>Current day</button></div><p class="note">Selected UTC date: ${escape(selectedDate)} · table and full-hour totals below cover this date only. Earlier dates remain available back to ${escape(scope.first_date)}. ${history?.date ? 'Historical view · native worker metadata only; no data replay.' : 'Following the current session day automatically.'}</p>
+    <p class="hourly-session-summary"><strong>Whole-session totals · product-hour segments</strong>: PASS ${number(cert.certified_pass)} · FAIL ${number(cert.failed)} · uncertified ${number(cert.terminal_uncertified)} · blocked ${number(cert.blocked_predecessor)}. Counts are worker-reported, not hourly totals. Session schedule: ${escape(disconnected ? 'UNKNOWN' : cert.operational?.state ?? 'UNKNOWN')} · overdue / failed segments: ${disconnected ? '—' : number(cert.operational?.debt)}. Retained failures apply across all dates.</p>` : ''}`;
   const sessionStart = Date.parse(model.active_run?.session_start), clockNow = Date.parse(model.captured_at);
   const firstClose = (Math.floor(sessionStart / 3600000) + 1) * 3600000;
   if (!disconnected && model.active_run?.acquisition_mode === 'CONTINUOUS'
-      && hourly?.reason === 'WORKER_STATES_UNAVAILABLE' && clockNow >= sessionStart && clockNow < firstClose)
-    return `<section class="hourly-certification"><h2>Hourly certification</h2><p>NOT CERTIFIED YET · first hourly interval is still open</p><p class="note">First interval closes at ${time(firstClose)}. No worker certification metadata has been reported yet. This is not a PASS.</p></section>`;
-  if (hourly?.state !== 'AVAILABLE') return `<section class="hourly-certification"><h2>Hourly certification</h2><p>UNKNOWN · ${escape(hourly?.reason ?? 'Hourly native metadata unavailable')}</p><p class="note">Missing evidence is not a PASS. Native certification evidence is available in Diagnostics when reported.</p></section>`;
+      && !history?.date && hourly?.reason === 'WORKER_STATES_UNAVAILABLE' && clockNow >= sessionStart && clockNow < firstClose)
+    return `<section class="hourly-certification">${heading}<p>NOT CERTIFIED YET · first hourly interval is still open</p><p class="note">First interval closes at ${time(firstClose)}. No worker certification metadata has been reported yet. This is not a PASS.</p></section>`;
+  if (hourly?.state !== 'AVAILABLE') return `<section class="hourly-certification">${heading}<p>UNKNOWN · ${escape(hourly?.reason ?? 'Hourly native metadata unavailable')}</p><p class="note">Missing evidence is not a PASS. Native certification evidence is available in Diagnostics when reported.</p></section>`;
   const full = hourly.full_hours, boundary = hourly.boundary_hours;
   const rows = (hours, key) => `<div class="table-wrap" data-scroll-key="${key}"><table class="hourly-table"><thead><tr><th scope="col">Canonical hour (UTC)</th><th scope="col">Coverage</th><th scope="col">Verified hourly result</th><th scope="col">PASS / expected</th><th scope="col">FAIL</th><th scope="col">Uncertified</th><th scope="col">Blocked / queued / active / missing</th><th scope="col">Evidence</th></tr></thead><tbody>${hours.map(h => `<tr><th scope="row">${escape(time(h.start_ms))}<br>to ${escape(time(h.end_ms))}</th><td>${escape(h.coverage === 'PARTIAL_BOUNDARY' ? 'PARTIAL BOUNDARY' : 'FULL HOUR')}</td><td>${disconnected ? 'UNKNOWN · retained' : badge(h.result)}${h.recovered && !disconnected ? `<br><small>${h.recovered} recovered by full audit</small>` : ''}</td><td>${h.passed} / ${h.expected}</td><td>${h.failed}</td><td>${h.uncertified}</td><td>${h.blocked} / ${h.ready} / ${h.active} / ${h.unobserved}</td><td><details data-key="hour/${h.start_ms}"><summary>${h.findings_total ? `${h.findings_total} retained findings` : 'Recorded metadata'}</summary><p>Declared acquisition overlap: ${(h.covered_ms / 60000).toFixed(1)} minutes. Retained failure markers: ${h.retained_failures}.</p>${h.findings.map(f => `<div class="hourly-finding"><strong>${escape(f.venue)} · ${escape(f.product)} · ${escape(f.instrument)} · ${escape(f.state)}</strong><p>${escape(f.reason)}</p>${f.first_failure ? `<p>First failure: ${escape(f.first_failure)}</p>` : ''}<code>${escape(f.evidence)}</code></div>`).join('')}${h.findings_total > h.findings.length ? `<p>${h.findings.length} of ${h.findings_total} findings shown. Full records remain on the host.</p>` : ''}<p class="note">Native certificates and failure records are read-only. PASS reflects worker completion or an explicitly labeled independent audit recovery. Original failures remain retained.</p></details></td></tr>`).join('')}</tbody></table></div>`;
   const clock = Date.parse(model.captured_at), observed = hourly.hours.filter(h => h.start_ms <= clock), future = hourly.hours.filter(h => h.start_ms > clock);
-  return `<section class="hourly-certification"><h2>Hourly certification</h2><p class="note">${disconnected ? 'DISCONNECTED · retained hourly snapshot; current progress is unknown.' : `Snapshot ${time(model.captured_at)} · worker metadata cached up to 30 seconds.`}</p>
+  return `<section class="hourly-certification">${heading}<p class="note">${disconnected ? 'DISCONNECTED · retained hourly snapshot; current progress is unknown.' : `Snapshot ${time(history?.result?.captured_at ?? model.captured_at)} · worker metadata cached up to 30 seconds.`}</p>
     <dl class="hourly-totals">${metric('Full closed hours · PASS', full.passed)}${metric('Full closed hours · FAIL', full.failed)}${metric('Full closed hours · uncertified / blocked', `${full.uncertified} / ${full.blocked}`)}${metric('Full closed hours · pending / unknown', `${full.pending} / ${full.unknown}`)}</dl>
     <p class="boundary-note"><strong>Partial boundary hours are separate.</strong> ${boundary.observed} observed; native FAIL segments ${boundary.failed_segments}, uncertified segments ${boundary.uncertified_segments}. These hours are excluded only from full-hour statistics. All failure evidence and any additional integrity or source problems remain in force.</p>
     ${rows(observed, 'hourly/observed')}${future.length ? `<details data-key="hourly/future"><summary>${future.length} future hourly intervals · not certified yet</summary>${rows(future, 'hourly/future')}</details>` : ''}
-    ${cert.audit_recovery ? `<p>Independent audit recovery: ${disconnected ? 'UNKNOWN · disconnected' : escape(cert.audit_recovery.state)} · ${disconnected ? '—' : number(cert.audit_recovery.count)} recovered product-hours. ${escape(cert.audit_recovery.reason ?? '')}${cert.audit_recovery.scope === 'HISTORICAL_SNAPSHOT' ? ` Historical verification at ${time(cert.audit_recovery.completed_at)}; current file bytes are not rechecked by the Dashboard.` : ''}</p>` : ''}
-    ${cert.operational ? `<p>Certification schedule: ${disconnected ? 'UNKNOWN' : escape(cert.operational.state)} · overdue / failed segments: ${disconnected ? '—' : number(cert.operational.debt)} · startup uncertified: ${number(cert.operational.startup_uncertified)}. First full-hour deadline: ${time(cert.operational.first_full_deadline_ms)}.</p><p class="note">${escape(cert.operational.note ?? cert.operational.reason ?? '')}</p>` : ''}
+    ${!history?.date && cert.audit_recovery ? `<p>Independent audit recovery: ${disconnected ? 'UNKNOWN · disconnected' : escape(cert.audit_recovery.state)} · ${disconnected ? '—' : number(cert.audit_recovery.count)} recovered product-hours. ${escape(cert.audit_recovery.reason ?? '')}${cert.audit_recovery.scope === 'HISTORICAL_SNAPSHOT' ? ` Historical verification at ${time(cert.audit_recovery.completed_at)}; current file bytes are not rechecked by the Dashboard.` : ''}</p>` : ''}
+    ${cert.operational ? `<p>Certification schedule${scope ? " · whole session" : ""}: ${disconnected ? 'UNKNOWN' : escape(cert.operational.state)} · overdue / failed segments: ${disconnected ? '—' : number(cert.operational.debt)} · startup uncertified: ${number(cert.operational.startup_uncertified)}. First full-hour deadline: ${time(cert.operational.first_full_deadline_ms)}.</p><p class="note">${escape(cert.operational.note ?? cert.operational.reason ?? '')}</p>` : ''}
     <p>Native certification worker: ${badge(cert.state ?? 'UNKNOWN')}. Retained native failure: ${escape(cert.sticky_failure ?? 'None reported')}.</p>${cert.blockers?.length ? `<p>Native final blockers: ${escape(JSON.stringify(cert.blockers))}</p>` : ''}<p class="note">${escape(hourly.note)} ${escape(hourly.authority)}</p></section>`;
 }
-function renderOverview(model, disconnected) {
+function renderOverview(model, disconnected, history) {
   const v = overviewValues(model, disconnected), run = model.run ?? {}, f = model.freshness ?? {};
   const active = model.active_run, last = model.last_run;
   const state = disconnected ? 'DISCONNECTED' : model.service_state === 'ONLINE' && v.fresh ? 'RUNNING' : model.service_state === 'STOPPED' ? 'STOPPED' : 'UNKNOWN';
@@ -108,10 +113,11 @@ function renderOverview(model, disconnected) {
    ${metric('Persistence freshness', disconnected ? 'UNKNOWN' : f.persistence?.state ?? 'UNKNOWN', f.persistence?.timestamp ? time(f.persistence.timestamp) : 'No durable-write timestamp; accumulated counts cannot establish write freshness.')}
    ${metric('Campaign result', certification, 'Whole-run final verdict. PENDING does not clear retained certification failures or imply all hours passed.')}
   </dl>
-  ${renderHourlyCertification(model, disconnected)}
+  ${renderMarketDetailSummary(model.market_detail, disconnected)}
+  ${renderHourlyCertification(model, disconnected, history)}
   <section class="source-summary"><h2>${state === 'STOPPED' ? 'Stopped sources · retained observations' : 'Current source observations'}</h2>${['binance','okx','deribit','hyperliquid'].map(venue => {
     const rows = (model.source_lanes ?? []).filter(l => l.venue === venue);
-    return `<div><strong>${escape(venue)}</strong>${rows.length ? [...new Set(rows.map(l => `${l.stream}: ${disconnected ? 'UNKNOWN' : l.state}`))].map(s => `<span>${escape(s)}</span>`).join('') : '<span>—</span>'}</div>`;
+    return `<div><strong>${escape(venue)}</strong>${rows.length ? [...new Set(rows.map(l => `${l.stream}: ${disconnected ? 'UNKNOWN' : l.state}`))].map(s => `<span>${escape(s)}</span>`).join('') : '<span>—</span>'}${renderMarketDetailVenue(model.market_detail, venue, disconnected)}</div>`;
   }).join('')}<p class="note">${tradeObservationNote(model)}</p></section>
   ${v.activeAlerts.length ? `<section class="attention"><h2>Current operational warnings</h2>${alertList(v.activeAlerts)}</section>` : ''}
   <section class="storage-summary"><h2>Lexar storage</h2>${storageFacts(model,disconnected)}</section>`;
@@ -157,6 +163,19 @@ function renderHost(model, disconnected) {
     'External heartbeat received':remote ? time(model.remote_health.last_seen) : 'Not observed'};
   return `<p class="note">Host sample: ${time(t.observation?.timestamp)} · ${disconnected ? 'DISCONNECTED' : escape(t.observation?.state ?? 'UNKNOWN')}. CPU sample: ${time(t.cpu_observation?.timestamp)}. Storage monitor: ${time(h.observation?.timestamp)} · ${disconnected ? 'DISCONNECTED' : escape(h.observation?.state ?? 'UNKNOWN')}.</p><div class="host-grid"><section><h2>Host telemetry</h2>${facts(host)}<p class="note">Local reporter state and external receipt are separate observations. A running reporter alone does not confirm delivery.</p></section><section><h2>Hot storage</h2>${storageFacts(model,disconnected)}</section>${(h.devices ?? []).map(d => `<section><h2>${escape(d.name)} NVMe</h2>${facts({'Temperature':fresh ? `${d.temperature_c ?? 'UNKNOWN'} °C` : 'UNKNOWN','SMART warnings':fresh ? d.critical_warning : null,'Media errors':fresh ? d.media_errors : null,'SSD percentage used':fresh ? d.percentage_used : null,'Available spare percent':fresh ? d.available_spare_percent : null})}</section>`).join('')}</div>`;
 }
+function sourceAvailability(row) {
+  const a = row.availability;
+  if (!a) return 'Not classified';
+  const labels = {ENABLED:'Native connector enabled',UPSTREAM_ALTERNATIVE:'Official alternative configured',ALTERNATIVE_NOT_ENABLED:'Alternative not enabled',INPUT_NOT_CONNECTED:'Input not connected',AUTHORIZED_INPUT_REQUIRED:'Authorized input needed',CREDENTIAL_REQUIRED:'Credential needed',SOURCE_UNAVAILABLE:'Source unavailable at qualification',ACCESS_NOT_ESTABLISHED:'Access not established',DOCUMENT_ACCESS_REQUIRED:'Document access needed',DISABLED_REASON_UNKNOWN:'Reason unknown'};
+  const alt = a.alternative;
+  return `<strong>${escape(labels[a.status] ?? a.status)}</strong><small>${escape(a.reason)}</small>${alt ? `<small>Alternative: ${escape(alt.source_id)} · ${alt.enabled ? 'configured' : 'not enabled'}<br>Last recorded attempt: ${escape(alt.last_attempt_status)} · ${time(alt.last_attempt_recorded_at)}</small>` : ''}`;
+}
+function renderSupplementalInputs(inventory = {}, disconnected = false) {
+  const rows = inventory.rows ?? [];
+  const captures = rows.filter(r => r.retained_capture).length;
+  return `<section class="mce-sources"><h2>Independent macro inputs</h2><p class="note">${escape(disconnected ? 'DISCONNECTED · retained inventory' : inventory.status ?? 'NOT_CONFIGURED')} · ${captures} retained source captures · cache updated ${time(inventory.updated_at)}. These inputs are separate from the native registry below. Retained captures and successful attempts do not establish current scheduler activity or current data coverage. Receipt age and reference period are shown separately.</p>
+  ${!rows.length ? '<p>Supplemental input metadata is unavailable; no zero-coverage conclusion can be drawn.</p>' : `<details data-key="mce/supplemental-inputs"><summary>Inspect ${rows.length} supplemental input records</summary><div class="table-wrap" data-scroll-key="mce/supplemental"><table><thead><tr><th>Source / series</th><th>Region / dimension</th><th>Record role</th><th>Latest reference period</th><th>Last received · UTC</th><th>Receipt age</th><th>Last attempt</th></tr></thead><tbody>${rows.map(r=>`<tr><th scope="row">${escape(r.source_id)}<small>${escape(r.series_id ?? 'No retained series')} · ${escape(r.unit ?? 'Unknown unit')}</small></th><td>${escape(r.region ?? '—')}<small>${escape(r.dimension ?? '—')}</small></td><td>${r.role === 'LEGACY_RETAINED' ? 'Legacy record · replaced connector' : 'Independent supplemental input'}</td><td>${escape(r.latest_reference_period ?? '—')}</td><td>${time(r.received_at)}</td><td>${Number.isFinite(r.receipt_age_seconds) ? duration(r.receipt_age_seconds * 1000) : 'Unknown'}</td><td>${sourceBadge(r.last_attempt_status ?? 'UNKNOWN')}<small>${time(r.last_attempt_at)}</small></td></tr>`).join('')}</tbody></table></div></details>`}</section>`;
+}
 export function renderMce(mce = {}, disconnected = false) {
   const fresh = !disconnected && mce.observation?.state === 'FRESH';
   const state = fresh ? mce.state : disconnected ? 'DISCONNECTED' : 'UNKNOWN';
@@ -170,7 +189,7 @@ export function renderMce(mce = {}, disconnected = false) {
     : state === 'STOPPED' ? 'MCE is stopped. Previous observations are retained; they do not establish current coverage.'
     : 'MCE is monitored independently of Factory. Retained observations do not establish current acquisition or coverage.';
   return `<section class="mce-status operation-context"><h2>MCE acquisition</h2><div class="overview-status"><strong>${escape(stateLabel)}</strong><span>${escape(fresh ? mce.guard === 'NOT_STARTED' ? 'Guard not started' : `Guard: ${mce.guard ?? 'UNKNOWN'}` : 'Current Guard status unknown')}</span></div><p>${escape(note)}</p><p class="note">Monitor: ${escape(disconnected ? 'DISCONNECTED' : mce.observation?.state ?? 'UNKNOWN')} · ${time(mce.at)}. Read-only monitoring.</p>
-    <dl class="overview-metrics">${metric('Enabled sources', Number.isFinite(mce.source_enabled) ? `${mce.source_enabled} / ${mce.source_total}` : '—', 'Enabled registry entries; not a count of live-tested sources')}
+    <dl class="overview-metrics">${metric('Native enabled sources', Number.isFinite(mce.source_enabled) ? `${mce.source_enabled} / ${mce.source_total}` : '—', 'Native configuration only; independent macro inputs are listed below. Not a count of healthy sources.')}
     ${metric('CPU usage', fresh && Number.isFinite(r.cpu_percent) ? `${r.cpu_percent.toFixed(1)}%` : '—', 'Measured between observer samples')}
     ${metric('Memory', fresh ? amount(r.memory_current) : '—', 'Current acquisition service usage')}
     ${metric('New observations · last cycle', number(mce.last_cycle_added), mce.runtime_at ? time(mce.runtime_at) : 'No continuous acquisition cycle recorded')}
@@ -179,13 +198,14 @@ export function renderMce(mce = {}, disconnected = false) {
     <div class="mce-grid"><section><h2>Session</h2>${facts({'Session':mce.session_id ?? 'UNKNOWN','Release':mce.release ?? 'UNKNOWN','Authorization':fresh ? mce.authorized ? 'Issued' : 'Not issued' : 'UNKNOWN','Stop latch':fresh ? mce.stop_latched ? 'Present' : 'Not present' : 'UNKNOWN'})}</section>
     <section><h2>Resource ceilings</h2>${facts({'Collector CPU':limits.CPUQuotaPerSecUSec === '1s' ? '100%' : limits.CPUQuotaPerSecUSec ?? 'UNKNOWN','Memory soft / hard':`${amount(limitBytes('MemoryHigh'))} / ${amount(limitBytes('MemoryMax'))}`,'Swap':limits.MemorySwapMax === '0' ? 'Disabled' : 'UNKNOWN','Tasks / open files':`${limits.TasksMax ?? '—'} / ${limits.LimitNOFILE ?? '—'}`,'Aggregate CPU / memory':`${r.aggregate?.CPUQuotaPerSecUSec === '2s' ? '200%' : 'UNKNOWN'} / ${typeof r.aggregate?.MemoryMax === 'string' && /^\d+$/.test(r.aggregate.MemoryMax) ? amount(Number(r.aggregate.MemoryMax)) : 'UNKNOWN'}`})}<p class="note">Ceilings, not reserved resources. Aggregate MCE limits remain independent of Factory.</p></section></div></section>
     <section class="storage-summary"><h2>MCE dedicated storage</h2>${facts({'Storage observation':fresh ? s.state ?? 'UNKNOWN' : 'UNKNOWN','Allocated capacity':Number.isFinite(s.allocated_bytes) ? `${(s.allocated_bytes / 1024**3).toFixed(0)} GiB` : 'UNKNOWN','Used / available':liveStorage ? `${amount(s.used_bytes)} / ${amount(s.available_bytes)}` : 'UNKNOWN','Utilization':liveStorage ? `${s.utilization_percent.toFixed(2)}%` : 'UNKNOWN','Active SQLite + sidecars':liveStorage ? amount(s.active_sqlite_bytes) : 'UNKNOWN','Active main database':liveStorage ? amount(s.main_bytes) : 'UNKNOWN'})}<p class="note">Warning 70% · pause 80% · stop 90%. Main rollover 384 MiB · main hard limit 512 MiB · active SQLite budget 1 GiB.</p></section>
-    <section class="mce-sources"><h2>Source registry</h2><p class="note">${enabled.length} enabled · ${sources.length - enabled.length} disabled in the displayed registry. NOT DUE means no request was scheduled this cycle. Recorded results and their cycle timestamps are retained separately from current polling and coverage. Historical staging data is not counted as new continuous acquisition.${mce.source_history_limited ? ' Receipt history is bounded; unavailable older attempts remain unknown.' : ''}</p>
-    <div class="table-wrap" data-scroll-key="mce/sources"><table><thead><tr><th scope="col">Source</th><th scope="col">Enabled</th><th scope="col">Cadence</th><th scope="col">This cycle</th><th scope="col">Last recorded attempt</th><th scope="col">Recorded at · UTC</th><th scope="col">Added · last attempt</th></tr></thead><tbody>${sources.map(row=>`<tr><th scope="row">${escape(row.name ?? row.source_id)}<small>${escape(row.source_id)}</small></th><td>${row.enabled ? 'Yes' : 'No'}</td><td>${Number.isFinite(row.interval_seconds) ? `${number(row.interval_seconds)}s` : '—'}</td><td>${sourceBadge(!fresh ? 'UNKNOWN' : (row.last_cycle_status ?? 'UNKNOWN').replaceAll('_', ' '))}</td><td>${row.enabled ? sourceBadge((row.last_attempt_status ?? 'NO_RECORDED_ATTEMPT').replaceAll('_', ' ')) : '—'}</td><td>${row.enabled ? time(row.last_attempt_recorded_at) : '—'}</td><td>${row.enabled ? number(row.last_attempt_added) : '—'}</td></tr>`).join('')}</tbody></table></div>${!sources.length ? '<p>No source registry observation is available.</p>' : ''}</section>`;
+    ${renderSupplementalInputs(mce.supplemental_inputs, disconnected)}
+    <section class="mce-sources"><h2>Native source registry</h2><p class="note">${enabled.length} enabled · ${sources.length - enabled.length} disabled in the native registry. ${sources.filter(row=>!row.enabled && row.availability?.status === 'UPSTREAM_ALTERNATIVE').length} disabled connectors have an enabled official alternative; this is not a live-health count. Read the reason and alternative evidence for each disabled connector. NOT DUE means no request was scheduled this cycle. Recorded results and their cycle timestamps are retained separately from current polling and coverage. Historical staging data is not counted as new continuous acquisition.${mce.source_history_limited ? ' Receipt history is bounded; unavailable older attempts remain unknown.' : ''}</p>
+    <div class="table-wrap" data-scroll-key="mce/sources"><table><thead><tr><th scope="col">Source</th><th scope="col">Enabled</th><th scope="col">Reason / alternative evidence</th><th scope="col">Cadence</th><th scope="col">This cycle</th><th scope="col">Last recorded attempt</th><th scope="col">Recorded at · UTC</th><th scope="col">Added · last attempt</th></tr></thead><tbody>${sources.map(row=>`<tr><th scope="row">${escape(row.name ?? row.source_id)}<small>${escape(row.source_id)}</small></th><td>${row.enabled ? 'Yes' : 'No'}</td><td class="source-explanation">${sourceAvailability(row)}</td><td>${Number.isFinite(row.interval_seconds) ? `${number(row.interval_seconds)}s` : '—'}</td><td>${sourceBadge(!fresh ? 'UNKNOWN' : (row.last_cycle_status ?? 'UNKNOWN').replaceAll('_', ' '))}</td><td>${row.enabled ? sourceBadge((row.last_attempt_status ?? 'NO_RECORDED_ATTEMPT').replaceAll('_', ' ')) : '—'}</td><td>${row.enabled ? time(row.last_attempt_recorded_at) : '—'}</td><td>${row.enabled ? number(row.last_attempt_added) : '—'}</td></tr>`).join('')}</tbody></table></div>${!sources.length ? '<p>No source registry observation is available.</p>' : ''}</section>`;
 }
-export function renderCollector(model, {view = 'overview', disconnected = false, refreshedAt = model.captured_at} = {}) {
+export function renderCollector(model, {view = 'overview', disconnected = false, refreshedAt = model.captured_at, history = null} = {}) {
   if (!(view in views)) view = 'overview';
-  const heading = `<header class="collector-heading"><div><h1>Collector ${views[view]}</h1><p>Alienware · Read-only monitoring</p></div><nav class="view-switch" aria-label="Dashboard view">${Object.entries(views).map(([id,label]) => `<button type="button" data-view="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}</nav></header>`;
-  const content = view === 'overview' ? renderOverview(model,disconnected) : view === 'sources' ? renderSources(model,disconnected)+renderSupplementary(model,disconnected) : view === 'mce' ? renderMce(model.mce,disconnected) : view === 'host' ? renderHost(model,disconnected) : renderDiagnostics(model);
+  const heading = `<header class="collector-heading"><div><h1>Collector ${views[view]}</h1><p>Collector · Read-only monitoring</p></div><nav class="view-switch" aria-label="Dashboard view">${Object.entries(views).map(([id,label]) => `<button type="button" data-view="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}</nav></header>`;
+  const content = view === 'overview' ? renderOverview(model,disconnected,history) : view === 'sources' ? renderMarketDetail(model.market_detail,disconnected)+renderSources(model,disconnected)+renderSupplementary(model,disconnected) : view === 'mce' ? renderMce(model.mce,disconnected) : view === 'host' ? renderHost(model,disconnected) : renderDiagnostics(model);
   return `<main class="collector-shell ${view}-view">${heading}<p class="refresh-status">${disconnected ? 'DISCONNECTED · retained values are stale · ' : ''}Last successful refresh: ${time(refreshedAt)}</p>${content}${statusGuide}</main>`;
 }
 // Patch retained elements in place: replacing a scroll container interrupts the
@@ -214,7 +234,7 @@ function patchChildren(parent, next) {
   while (current) { const stale = current; current = current.nextSibling; stale.remove(); }
 }
 if (typeof document !== 'undefined') {
-  let view = 'overview', latest, disconnected = false, refreshedAt;
+  let view = 'overview', latest, disconnected = false, refreshedAt, history = null, historyRequest = 0, historyCheckedAt = 0;
   const root = document.querySelector('#dashboard'), states = new Map();
   try { const saved = sessionStorage.getItem('collector-view'); if (saved in views) view = saved; } catch {}
   function saveDetails() { states.set(view, new Set([...root.querySelectorAll('details[open]')].map(d => d.dataset.key))); }
@@ -229,8 +249,10 @@ if (typeof document !== 'undefined') {
     }]));
     const focusKey = focus?.closest('details')?.dataset.key, focusView = focus?.dataset?.view;
     const next = document.createElement('template');
-    next.innerHTML = renderCollector(latest, {view,disconnected,refreshedAt});
+    next.innerHTML = renderCollector(latest, {view,disconnected,refreshedAt,history});
     patchChildren(root, next.content);
+    const dateInput = root.querySelector('[data-hourly-date]');
+    if (dateInput) dateInput.value = history?.date ?? latest.certification?.history_scope?.current_date ?? '';
     root.querySelectorAll('details').forEach(d => {d.open = states.get(view)?.has(d.dataset.key) ?? false;});
     if (focusKey) [...root.querySelectorAll('details')].find(d => d.dataset.key === focusKey)?.querySelector('summary')?.focus({preventScroll:true});
     else if (focusView) root.querySelector(`button[data-view="${focusView}"]`)?.focus({preventScroll:true});
@@ -244,7 +266,39 @@ if (typeof document !== 'undefined') {
     }
     window.scrollTo(...scroll);
   }
+  async function selectHistory(date) {
+    const request = ++historyRequest, runId = latest?.certification?.history_scope?.run_id;
+    historyCheckedAt = Date.now();
+    history = date ? { date, loading: true } : null;
+    saveDetails(); draw();
+    if (!date) return;
+    try {
+      const response = await fetch(`/api/collector/hourly/${encodeURIComponent(date)}`, {signal: AbortSignal.timeout(5000)});
+      if (!response.ok) throw Error('History unavailable');
+      const result = await response.json();
+      if (result.schema_version !== 'collector-hourly-history-v1' || result.date !== date || result.run_id !== runId) throw Error('History scope changed');
+      if (request !== historyRequest || latest?.certification?.history_scope?.run_id !== runId) return;
+      history = { date, result };
+    } catch {
+      if (request !== historyRequest) return;
+      history = { date, error: true };
+    }
+    saveDetails(); draw();
+  }
+  root.addEventListener('change', event => {
+    if (event.target.matches('[data-hourly-date]') && event.target.value && event.target.validity.valid)
+      void selectHistory(event.target.value);
+  });
   root.addEventListener('click', event => {
+    const dayButton = event.target.closest('button[data-hourly-step], button[data-hourly-current]');
+    if (dayButton && !dayButton.disabled) {
+      if (dayButton.hasAttribute('data-hourly-current')) void selectHistory(null);
+      else {
+        const date = history?.date ?? latest.certification.history_scope.current_date;
+        void selectHistory(new Date(Date.parse(`${date}T00:00:00Z`) + Number(dayButton.dataset.hourlyStep) * 86400000).toISOString().slice(0,10));
+      }
+      return;
+    }
     const button = event.target.closest('button[data-view]'); if (!button) return;
     saveDetails(); view = button.dataset.view;
     try {sessionStorage.setItem('collector-view',view);} catch {}
@@ -256,8 +310,10 @@ if (typeof document !== 'undefined') {
       if (!response.ok) throw Error('unavailable');
       const next = await response.json();
       if (next.schema_version !== 'collector-dashboard-v1') throw Error('invalid snapshot');
+      if (latest?.certification?.history_scope?.run_id !== next.certification?.history_scope?.run_id) { history = null; historyRequest++; }
       saveDetails(); latest=next;disconnected=false;refreshedAt=new Date().toISOString();draw();
       document.querySelector('#connection').textContent='';
+      if (view === 'overview' && history?.date && !history.loading && Date.now() - historyCheckedAt >= 30000) void selectHistory(history.date);
     } catch {saveDetails();disconnected=true;draw();document.querySelector('#connection').textContent='Dashboard disconnected — retained values are stale; host state is unknown.';}
     finally {setTimeout(refresh,3000);}
   }

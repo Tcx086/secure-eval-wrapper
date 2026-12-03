@@ -1,0 +1,637 @@
+{
+  "schema_version": 1,
+  "scope": "Acceptance triage of all 89 originally DEFERRED entries. IDs map to the local full path inventory; private names and contents are deliberately absent. Original category is retained as import-history evidence, not an unresolved acceptance status.",
+  "counts": {
+    "P0": 0,
+    "P1": 0,
+    "P2": 42,
+    "REDUNDANT": 9,
+    "PRIVATE_ONLY": 28,
+    "NOT_PLANNED": 10
+  },
+  "items": [
+    {
+      "id": "difference-0002",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0003",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private operational/research context; retain locally and do not treat its results as public release evidence.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0004",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional Markdown anchor/semantic checks beyond the current public file-link checker; not required to run the platform.",
+      "backlog": "D-DOCS"
+    },
+    {
+      "id": "difference-0005",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional Markdown anchor/semantic checks beyond the current public file-link checker; not required to run the platform.",
+      "backlog": "D-DOCS"
+    },
+    {
+      "id": "difference-0006",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0007",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0008",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0009",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0010",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private operational/research context; retain locally and do not treat its results as public release evidence.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0011",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0012",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0013",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0014",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional CI selection, timing or comparison tooling; the public full regression gate already runs without it. Any extraction must retain full-suite fallback.",
+      "backlog": "D-CI"
+    },
+    {
+      "id": "difference-0016",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Equivalent offline detail, monitoring and dashboard checks are already in .github/workflows/ci.yml.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0017",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Equivalent offline detail, monitoring and dashboard checks are already in .github/workflows/ci.yml.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0018",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0024",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private operational/research context; retain locally and do not treat its results as public release evidence.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0025",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private operational/research context; retain locally and do not treat its results as public release evidence.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0026",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0126",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Public active-part index implementation, its regression suite and platform guide already expose this capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0373",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Tests bind to the excluded private study/search engine; their passing results cannot qualify a different public API.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0384",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Tests bind to the excluded private study/search engine; their passing results cannot qualify a different public API.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0414",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0415",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0479",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Additional browser smoke for hourly history; current model/render/route regressions cover the released workflow.",
+      "backlog": "D-UI"
+    },
+    {
+      "id": "difference-0526",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0544",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private operational/research context; retain locally and do not treat its results as public release evidence.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0546",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Public fixture_safety helpers and maintenance regressions already enforce isolated synthetic service fixtures.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0574",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Packaged service installation/preflight for experimental detail capture; public manual single-writer POSIX capture remains explicitly bounded.",
+      "backlog": "D-DETAIL"
+    },
+    {
+      "id": "difference-0575",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Packaged service installation/preflight for experimental detail capture; public manual single-writer POSIX capture remains explicitly bounded.",
+      "backlog": "D-DETAIL"
+    },
+    {
+      "id": "difference-0576",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Packaged service installation/preflight for experimental detail capture; public manual single-writer POSIX capture remains explicitly bounded.",
+      "backlog": "D-DETAIL"
+    },
+    {
+      "id": "difference-0636",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0643",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0654",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0655",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0656",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0660",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0668",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0670",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0671",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0677",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0678",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0683",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0692",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Historical private execution log; no public code capability is missing and no results or local paths are approved for publication.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0720",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0723",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0724",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0726",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional derived analysis cache; immutable public facts and existing verified indexes remain authoritative.",
+      "backlog": "D-CACHE"
+    },
+    {
+      "id": "difference-0731",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Byte-identical synthetic contract examples already exist in examples/research-contracts; labels explicitly deny evidentiary value.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0733",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0734",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0735",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0736",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0737",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0738",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0739",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0740",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0741",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0742",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0743",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0744",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0745",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0746",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0747",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0748",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0749",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0750",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0751",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0752",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0753",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0754",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0755",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0756",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional generic feature interface or formula extension; concrete private feature registrations and parameter grids remain excluded. Use public factors first and define any new contract with fresh synthetic tests.",
+      "backlog": "D-FEATURES"
+    },
+    {
+      "id": "difference-0757",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0758",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0769",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Byte-identical synthetic contract examples already exist in examples/research-contracts; labels explicitly deny evidentiary value.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0770",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0771",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional event-grid/statistical utilities; existing public replay, split, bootstrap and multiple-testing primitives must be reused before extraction.",
+      "backlog": "D-STATS"
+    },
+    {
+      "id": "difference-0772",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional event-grid/statistical utilities; existing public replay, split, bootstrap and multiple-testing primitives must be reused before extraction.",
+      "backlog": "D-STATS"
+    },
+    {
+      "id": "difference-0773",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0776",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Contract inspection is already documented with the same public synthetic schemas/examples; a second notebook is unnecessary.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0777",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional archival context adapter; assumed backfill lags must remain noncausal and cannot become native certification.",
+      "backlog": "D-CONTEXT"
+    },
+    {
+      "id": "difference-0779",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Byte-identical synthetic contract examples already exist in examples/research-contracts; labels explicitly deny evidentiary value.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0780",
+      "category": "P2",
+      "blocking": false,
+      "reason": "Optional report/plot presentation helper; current offline artifacts and dashboard already support result inspection.",
+      "backlog": "D-REPORTS"
+    },
+    {
+      "id": "difference-0781",
+      "category": "NOT_PLANNED",
+      "blocking": false,
+      "reason": "Supporting files for an excluded or superseded workflow; copying them alone adds no supported public capability.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0783",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0784",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0787",
+      "category": "PRIVATE_ONLY",
+      "blocking": false,
+      "reason": "Study-specific orchestration, candidate selection or parameter definitions; reuse public primitives without publishing the private research program.",
+      "backlog": null
+    },
+    {
+      "id": "difference-0789",
+      "category": "REDUNDANT",
+      "blocking": false,
+      "reason": "Byte-identical synthetic contract examples already exist in examples/research-contracts; labels explicitly deny evidentiary value.",
+      "backlog": null
+    }
+  ]
+}

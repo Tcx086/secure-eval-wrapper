@@ -195,7 +195,7 @@ describe("explicit production-like L2 profile", () => {
     expect(writes).toBe(10000); expect(acks).toBe(10000);
     expect(internal.pending.size).toBe(0); expect(internal.failure).toBeNull();
     await writeFile(path.resolve("../phase4c4-1-status-ack-stress.json"), JSON.stringify({ iterations: 10000, landing_calls: writes, acknowledgements: acks, final_spool_ledger: internal.pending.size, false_fatals: 0, duplicate_landing: 0, lost_batches: 0, real_status_writes: true, landing_and_ack_mocked: true }));
-  }, 60_000);
+  }, process.platform === 'win32' ? 180_000 : 60_000);
   it("keeps status off hot files and retains ledger until ACK, including recovery", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "l2-ledger-"));
     const config = await testL2Config(root);

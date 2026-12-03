@@ -19,10 +19,10 @@ import { testConfig, testL2Config } from "./helpers.js";
 
 afterEach(() => vi.restoreAllMocks());
 const windows = test.skipIf(process.platform !== "win32");
-const failedRoot = "E:/microstructure/v2-pre-retry-4h-smoke-20261004T175847Z-e876b768/v2-pre-retry-4h-9fa6fd7998bf-e876b768";
-const failedId = "v2-pre-retry-4h-9fa6fd7998bf-e876b768";
+const failedRoot = "X:/example-tests0/v2-pre-retry-4h-smoke-20260101T000000Z-aaaaaaaa/v2-pre-retry-4h-111111111111-aaaaaaaa";
+const failedId = "v2-pre-retry-4h-111111111111-aaaaaaaa";
 
-windows("exact failed layout reports structured budget without touching authority", async () => {
+windows("synthetic over-budget layout reports structured budget without touching authority", async () => {
   expect(path.win32.join(failedRoot, "l2-data", failedId, "parquet/controls/schema_v1/venue=binance/symbol=BTCUSDT/date=2026-10-04/.part-1-2-9d1eb04b9d50cc19.parquet.5136.tmp").length).toBe(265);
   await expect(preflightV2Paths(failedRoot, failedId)).rejects.toMatchObject({ code: "V2_PATH_BUDGET_EXCEEDED",
     report: { result: "FAIL", platform: "win32", acquisition_started: false, host_supported_maximum: 259,
@@ -30,10 +30,10 @@ windows("exact failed layout reports structured budget without touching authorit
 });
 
 windows.each([
-  ["E:/microstructure/v2-current-access-evidence/smoke-b", "v2-current-access-b", "PASS"],
-  ["E:/microstructure/v2-smoke/s-0123456789abcdef", "s-0123456789abcdef", "PASS"],
-  ["E:/microstructure/fresh-24h-v2-production/fresh-24h-v2-b05e73861686", "fresh-24h-v2-b05e73861686", "FAIL"],
-])("historical/short configuration %s follows the approved full-width contract", async (root, id, expected) => {
+  ["X:/example-tests0/v2-current-access-evidence/smoke-b", "v2-current-access-b", "PASS"],
+  ["X:/example-tests0/v2-smoke/s-0123456789abcdef", "s-0123456789abcdef", "PASS"],
+  ["X:/example-tests0/fresh-24h-v2-production/fresh-24h-v2-111111111111", "fresh-24h-v2-111111111111", "FAIL"],
+])("synthetic long/short configuration %s follows the approved full-width contract", async (root, id, expected) => {
   if (expected === "PASS") expect((await preflightV2Paths(root!, id!)).result).toBe("PASS");
   else await expect(preflightV2Paths(root!, id!)).rejects.toMatchObject({ report: { candidate_length: 264, result: "FAIL" } });
 });

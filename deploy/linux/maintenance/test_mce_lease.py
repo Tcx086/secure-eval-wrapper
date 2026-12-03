@@ -42,7 +42,7 @@ class SharedCompatibility(unittest.TestCase):
         module=Path(__file__).with_name('mce_continuous_lease.py')
         self.assertEqual(policy.MCE_CONSUMER_SHA256,hashlib.sha256(module.read_bytes()).hexdigest())
         self.assertTrue(policy.MCE_AVAILABLE)
-        self.assertEqual('e5fd4811978d54c5548a7cbdc6069f31c65caef0',self.m.COMMIT)
+        self.assertEqual('0000000000000000000000000000000000000000',self.m.COMMIT)
         self.assertEqual(8*86400,self.m.MAX_LEASE)
         self.assertEqual(28*86400,self.m.MAX_REVIEW)
 
